@@ -10,7 +10,7 @@ Requirements: JDK 17, Android SDK with `platforms;android-33` and `build-tools;3
 
 ```bash
 cd android
-./gradlew assembleDebug          # -> app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleDebug          # -> app/build/outputs/apk/debug/BhejaFry-v<version>-debug.apk
 ```
 
 `local.properties` (git-ignored) holds `sdk.dir`; create it if missing:

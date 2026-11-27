@@ -13,6 +13,15 @@ val copyWebAssets by tasks.registering(Sync::class) {
 tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(copyWebAssets) }
 
 android {
+    // APK file name carries the version, e.g. BhejaFry-v1.0.0-debug.apk
+    applicationVariants.all {
+        val variant = this
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+                "BhejaFry-v${variant.versionName}-${variant.buildType.name}.apk"
+        }
+    }
+
     namespace = "com.bhejafry.app"
     compileSdk = 33
 
