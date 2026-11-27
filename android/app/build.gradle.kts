@@ -29,15 +29,15 @@ android {
         applicationId = "com.bhejafry.app"
         minSdk = 24
         targetSdk = 33
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         vectorDrawables { useSupportLibrary = true }
     }
 
     buildTypes {
         debug {
             // Emulator -> host machine running the Spring Boot backend.
-            buildConfigField("String", "BASE_URL", "\"${(project.findProperty("bhejaBaseUrl") as String?) ?: "http://10.0.2.2:8096"}\"")  // override: -PbhejaBaseUrl=http://<ip>:8096
+            buildConfigField("String", "BASE_URL", "\"${(project.findProperty("bhejaBaseUrl") as String?) ?: "http://10.0.2.2:9087"}\"")  // override: -PbhejaBaseUrl=http://<ip>:9087
         }
         release {
             buildConfigField("String", "BASE_URL", "\"https://bhejafry.example.com\"")

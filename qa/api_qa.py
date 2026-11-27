@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bheja Fry API QA suite. Standard library only.
 
-    python3 qa/api_qa.py [base_url]          # default http://localhost:8096
+    python3 qa/api_qa.py [base_url]          # default http://localhost:9087
 
 Needs BILLING_DEV_MODE=true on the server (the default locally). Creates throwaway users
 (qa-<random>@bheja.test). Exits 1 if any check fails.
@@ -13,7 +13,7 @@ import sys
 import urllib.error
 import urllib.request
 
-BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8096").rstrip("/")
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:9087").rstrip("/")
 RUN = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
 passed, failed = 0, []
 

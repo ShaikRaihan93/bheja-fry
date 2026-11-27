@@ -21,14 +21,14 @@ compileSdk/targetSdk 33, minSdk 24.
 
 ## Run against the local backend (emulator)
 
-1. Start the Spring Boot backend on the host (port 8096).
+1. Start the backend on the host: `docker compose --profile app up -d` (port 9087).
 2. Start an emulator and install: `./gradlew installDebug`
-3. The debug build talks to `http://10.0.2.2:8096` (the emulator's alias for the host machine).
+3. The debug build talks to `http://10.0.2.2:9087` (the emulator's alias for the host machine).
    Cleartext HTTP is allowed in debug only (`app/src/debug/res/xml/network_security_config.xml`);
    release builds are HTTPS-only.
 
-On a physical device, either use `adb reverse tcp:8096 tcp:8096` and set the debug BASE_URL to
-`http://localhost:8096`, or point it at your machine's LAN IP.
+On a physical device, either use `adb reverse tcp:9087 tcp:9087` and set the debug BASE_URL to
+`http://localhost:9087`, or point it at your machine's LAN IP.
 
 ## Offline play (docs/OFFLINE.md)
 
@@ -53,7 +53,7 @@ On a physical device, either use `adb reverse tcp:8096 tcp:8096` and set the deb
 `app/build.gradle.kts`, in `buildTypes`:
 
 ```kotlin
-debug   { buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:8096\"") }
+debug   { buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:9087\"") }
 release { buildConfigField("String", "BASE_URL", "\"https://bhejafry.example.com\"") }  // placeholder: set the real host
 ```
 

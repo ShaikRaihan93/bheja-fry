@@ -1,6 +1,6 @@
 # Bheja Fry REST API
 
-Base: `http://<host>:8096/api`. JSON in and out. Auth is a JWT: send `Authorization: Bearer <token>` on every call except register/login/billing config/webhooks.
+Base: `http://<host>:9087/api` (Docker; `:8096` with `./gradlew bootRun`). JSON in and out. Auth is a JWT: send `Authorization: Bearer <token>` on every call except register/login/billing config/webhooks.
 Errors: HTTP status + `{ "error": "CODE", "message": "human text" }`. 401 = missing or expired token; 403 `LOCKED` = game not available to this user today.
 
 ## Auth

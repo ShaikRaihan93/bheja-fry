@@ -38,9 +38,9 @@ services:
       STRIPE_PRICE_YEARLY: ${STRIPE_PRICE_YEARLY:-}
       GOOGLE_PACKAGE_NAME: ${GOOGLE_PACKAGE_NAME:-com.bhejafry.app}
       GOOGLE_SERVICE_ACCOUNT_JSON: ${GOOGLE_SERVICE_ACCOUNT_JSON:-}
-      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8096}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:9087}
     ports:
-      - "8096:8096"
+      - "9087:8096"   # host 9087 -> container 8096
 
 volumes:
   mariadb_data:

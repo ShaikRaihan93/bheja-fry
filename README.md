@@ -37,10 +37,11 @@
 
 | Port (host → container) | Service | Notes |
 |---|---|---|
-| **8096 → 8096** | Bheja Fry app (`bhejafry-app-1`) | Web UI, game pages, REST API (`/api`), health (`/actuator/health`) |
+| **9087 → 8096** | Bheja Fry app (`bhejafry-app-1`) | Web UI, game pages, REST API (`/api`), health (`/actuator/health`) |
 | **3310 → 3306** | MariaDB (`bhejafry-mariadb-1`) | DB `bhejafry`, user `bhejafry` |
-| 10.0.2.2:8096 | Android emulator → host | Default debug `BASE_URL` |
-| `<your-mac-ip>`:8096 | Phone on the same Wi-Fi → host | Build with `-PbhejaBaseUrl=http://<ip>:8096` |
+| 10.0.2.2:9087 | Android emulator → host | Default debug `BASE_URL` |
+| `<your-mac-ip>`:9087 | Phone on the same Wi-Fi → host | Build with `-PbhejaBaseUrl=http://<ip>:9087` |
+| 8096 | `./gradlew bootRun` (dev, no Docker) | Same app, run straight from Gradle |
 
 ## Architecture
 
@@ -57,7 +58,7 @@ flowchart LR
     end
 
     subgraph Docker["Docker Compose"]
-        subgraph App["bhejafry-app :8096 (Spring Boot)"]
+        subgraph App["bhejafry-app :9087 (Spring Boot)"]
             SEC["JWT filter<br/>+ login throttle"]
             API["REST controllers<br/>auth · me · games · daily · play<br/>sync · stats · journal · billing"]
             SVC["Services<br/>DailyService (picks) · PlayService (levels, sync)<br/>StatsService (Bheja Map) · BillingService · JournalService"]
@@ -84,17 +85,17 @@ flowchart LR
 
 ```bash
 cp .env.example .env                       # then set JWT_SECRET (openssl rand -base64 48)
-docker compose --profile app up -d --build # app on http://localhost:8096, MariaDB on 3310
+docker compose --profile app up -d --build # app on http://localhost:9087, MariaDB on 3310
 ```
 
 Development with live reload of HTML/CSS/JS:
 
 ```bash
 docker compose up -d mariadb
-./gradlew bootRun
+./gradlew bootRun                          # http://localhost:8096
 ```
 
-Tests: `./gradlew test` · API QA: `python3 qa/api_qa.py` · Try a game without logging in: http://localhost:8096/play.html?game=number-rush&dev=1&level=5
+Tests: `./gradlew test` · API QA: `python3 qa/api_qa.py` · Try a game without logging in: http://localhost:9087/play.html?game=number-rush&dev=1&level=5
 
 Android: see [android/README.md](android/README.md).
 
@@ -105,7 +106,7 @@ Android: see [android/README.md](android/README.md).
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | local compose DB | |
 | `JWT_SECRET` | random per start | **Set it (32+ chars)** or every restart logs everyone out |
 | `APP_ZONE` | `Asia/Kolkata` | day boundary for picks and streaks |
-| `APP_BASE_URL` | `http://localhost:8096` | used for Stripe redirect URLs |
+| `APP_BASE_URL` | `http://localhost:9087` | used for Stripe redirect URLs |
 | `BILLING_DEV_MODE` | `true` | fake-purchase buttons and unverified Play tokens. **Set `false` in production.** |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` | empty | web card payments |
 | `GOOGLE_PACKAGE_NAME`, `GOOGLE_SERVICE_ACCOUNT_JSON` | `com.bhejafry.app`, empty | Play purchase verification |
