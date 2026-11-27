@@ -1,0 +1,18 @@
+.gradle/
+build/
+out/
+.idea/
+*.iml
+.DS_Store
+.env
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/captures/
+android/*.keystore
+
+# local tooling
+.claude/
+android/app/src/main/assets/web/

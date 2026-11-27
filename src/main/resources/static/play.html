@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FF6B1A">
+  <title>Bheja Fry · Play</title>
+  <link rel="icon" href="/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/play.css">
+</head>
+<body class="bf-play">
+  <div class="play-shell" id="shell">
+    <header class="hud">
+      <button class="hud-btn" id="btnClose" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div class="hud-mid">
+        <div class="hud-title" id="hudTitle">Loading…</div>
+        <div class="hud-stats"><span>Score <b id="hudScore">0</b></span><span id="hudInfo"></span></div>
+      </div>
+      <button class="hud-btn" id="btnPause" aria-label="Pause">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      </button>
+    </header>
+    <div class="timerbar" id="timerbar" hidden><i id="timerfill"></i></div>
+    <main class="stage" id="stage"></main>
+  </div>
+  <script type="module" src="/js/play.js"></script>
+</body>
+</html>

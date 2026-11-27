@@ -1,0 +1,54 @@
+package com.bhejafry.config
+
+import org.springframework.boot.context.properties.ConfigurationProperties
+
+import java.time.ZoneId
+
+@ConfigurationProperties(prefix = 'bhejafry')
+class AppProperties {
+    String zone = 'Asia/Kolkata'
+    String baseUrl = 'http://localhost:8096'
+    int freeGamesPerDay = 3
+    Jwt jwt = new Jwt()
+    Billing billing = new Billing()
+
+    ZoneId zoneId() { ZoneId.of(zone) }
+
+    static class Jwt {
+        String secret = ''
+        int ttlDays = 30
+    }
+
+    static class Billing {
+        boolean devMode = false
+        List<Plan> plans = []
+        Stripe stripe = new Stripe()
+        Google google = new Google()
+
+        Plan plan(String id) { plans.find { it.id == id } }
+        Plan planForGoogleProduct(String productId) { plans.find { it.googleProductId == productId } }
+        Plan planForStripePrice(String priceId) { plans.find { it.stripePriceId && it.stripePriceId == priceId } }
+    }
+
+    static class Plan {
+        String id
+        String label
+        String price
+        String interval
+        int days
+        String googleProductId
+        String stripePriceId
+    }
+
+    static class Stripe {
+        String secretKey = ''
+        String webhookSecret = ''
+        boolean isEnabled() { secretKey && webhookSecret }
+    }
+
+    static class Google {
+        String packageName = 'com.bhejafry.app'
+        String serviceAccountJson = ''
+        boolean isEnabled() { serviceAccountJson as boolean }
+    }
+}

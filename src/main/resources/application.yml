@@ -1,0 +1,72 @@
+server:
+  port: ${PORT:8096}
+  forward-headers-strategy: framework
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,application/javascript,application/json,image/svg+xml
+
+spring:
+  application:
+    name: bhejafry
+  datasource:
+    url: ${DB_URL:jdbc:mariadb://localhost:3310/bhejafry}
+    username: ${DB_USER:bhejafry}
+    password: ${DB_PASSWORD:bhejafry}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          # revalidate static files on every load (cheap 304s) so updated games never run stale
+          no-cache: true
+  jackson:
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+bhejafry:
+  # Day boundaries (daily picks, streaks) use this zone.
+  zone: ${APP_ZONE:Asia/Kolkata}
+  base-url: ${APP_BASE_URL:http://localhost:8096}
+  jwt:
+    # Empty = a random secret per start (tokens die on restart). Set JWT_SECRET (32+ chars) in production.
+    secret: ${JWT_SECRET:}
+    ttl-days: 30
+  free-games-per-day: 3
+  billing:
+    dev-mode: ${BILLING_DEV_MODE:true}
+    plans:
+      - id: monthly
+        label: Monthly
+        price: "₹149"
+        interval: month
+        days: 31
+        google-product-id: bheja_premium_monthly
+        stripe-price-id: ${STRIPE_PRICE_MONTHLY:}
+      - id: yearly
+        label: Yearly
+        price: "₹999"
+        interval: year
+        days: 366
+        google-product-id: bheja_premium_yearly
+        stripe-price-id: ${STRIPE_PRICE_YEARLY:}
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    google:
+      package-name: ${GOOGLE_PACKAGE_NAME:com.bhejafry.app}
+      # path to the Play Console service-account JSON key
+      service-account-json: ${GOOGLE_SERVICE_ACCOUNT_JSON:}

@@ -1,0 +1,95 @@
+/* Bheja Fry design tokens — shared by the web app, the game host and every game. */
+:root {
+  --bf-font-display: "Baloo 2", "Inter", system-ui, sans-serif;
+  --bf-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --bf-bg: #FFF8F1;
+  --bf-surface: #FFFFFF;
+  --bf-surface-2: #FDF1E6;
+  --bf-text: #1E1B2E;
+  --bf-text-muted: #6B6680;
+  --bf-border: #EFE3D6;
+  --bf-shadow: 0 1px 2px rgba(30, 27, 46, .06), 0 8px 24px rgba(30, 27, 46, .08);
+  --bf-shadow-lg: 0 2px 6px rgba(30, 27, 46, .08), 0 20px 48px rgba(30, 27, 46, .14);
+
+  --bf-primary: #FF6B1A;        /* saffron — the "tadka" */
+  --bf-primary-strong: #E85A0C;
+  --bf-primary-soft: #FFE6D5;
+  --bf-on-primary: #FFFFFF;
+  --bf-gold: #F5B301;           /* premium */
+  --bf-success: #16A34A;
+  --bf-success-soft: #DCFCE7;
+  --bf-danger: #E11D48;
+  --bf-danger-soft: #FFE4E6;
+
+  /* category colours */
+  --bf-focus: #0EA5A4;
+  --bf-focus-soft: #CCFBF1;
+  --bf-memory: #7C3AED;
+  --bf-memory-soft: #EDE9FE;
+  --bf-math: #2563EB;
+  --bf-math-soft: #DBEAFE;
+  --bf-language: #DB2777;
+  --bf-language-soft: #FCE7F3;
+  --bf-executive: #CA8A04;
+  --bf-executive-soft: #FEF3C7;
+  --bf-mind: #65A30D;
+  --bf-mind-soft: #ECFCCB;
+
+  /* set per game by the host to the game's category colour */
+  --bf-accent: var(--bf-primary);
+  --bf-accent-soft: var(--bf-primary-soft);
+
+  --bf-radius-sm: 10px;
+  --bf-radius: 16px;
+  --bf-radius-lg: 24px;
+  --bf-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bf-bg: #14121F;
+    --bf-surface: #1E1B2E;
+    --bf-surface-2: #272339;
+    --bf-text: #F4F1FA;
+    --bf-text-muted: #A7A1BC;
+    --bf-border: #332E48;
+    --bf-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+    --bf-shadow-lg: 0 2px 6px rgba(0, 0, 0, .4), 0 20px 48px rgba(0, 0, 0, .5);
+    --bf-primary-soft: #3A2416;
+    --bf-success-soft: #12301F;
+    --bf-danger-soft: #3A1622;
+    --bf-focus-soft: #0F302F;
+    --bf-memory-soft: #2A1E45;
+    --bf-math-soft: #182A4A;
+    --bf-language-soft: #3A1830;
+    --bf-executive-soft: #3A2E0E;
+    --bf-mind-soft: #22320F;
+  }
+}
+:root[data-theme="dark"] {
+  --bf-bg: #14121F;
+  --bf-surface: #1E1B2E;
+  --bf-surface-2: #272339;
+  --bf-text: #F4F1FA;
+  --bf-text-muted: #A7A1BC;
+  --bf-border: #332E48;
+  --bf-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
+  --bf-shadow-lg: 0 2px 6px rgba(0, 0, 0, .4), 0 20px 48px rgba(0, 0, 0, .5);
+  --bf-primary-soft: #3A2416;
+  --bf-success-soft: #12301F;
+  --bf-danger-soft: #3A1622;
+  --bf-focus-soft: #0F302F;
+  --bf-memory-soft: #2A1E45;
+  --bf-math-soft: #182A4A;
+  --bf-language-soft: #3A1830;
+  --bf-executive-soft: #3A2E0E;
+  --bf-mind-soft: #22320F;
+}
+
+[data-category="FOCUS"]    { --bf-accent: var(--bf-focus);    --bf-accent-soft: var(--bf-focus-soft); }
+[data-category="MEMORY"]   { --bf-accent: var(--bf-memory);   --bf-accent-soft: var(--bf-memory-soft); }
+[data-category="MATH"]     { --bf-accent: var(--bf-math);     --bf-accent-soft: var(--bf-math-soft); }
+[data-category="LANGUAGE"] { --bf-accent: var(--bf-language); --bf-accent-soft: var(--bf-language-soft); }
+[data-category="EXECUTIVE"] { --bf-accent: var(--bf-executive); --bf-accent-soft: var(--bf-executive-soft); }
+[data-category="MIND"]      { --bf-accent: var(--bf-mind);      --bf-accent-soft: var(--bf-mind-soft); }

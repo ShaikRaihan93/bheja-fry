@@ -1,1 +1,163 @@
-# bheja-fry
+# Bheja Fry 🔥🧠
+
+*Fry your bheja, the healthy way.* Short daily brain games for focus, memory, math, English and executive skills, plus **Mind Kitchen**, a set of calm CBT-style wellbeing tools. Web app + Android app.
+
+> Bheja Fry is for practice and wellbeing, not a medical treatment. Brain-training research mostly shows gains on the trained tasks, so don't market it as treating ADHD or any condition.
+
+## Features
+
+| | Free | Premium |
+|---|---|---|
+| Daily games | 3 picks a day ("today's thali"), each from a different category, weighted to your goals | All 30 games, unlimited |
+| Mind Kitchen (thought record, breathing, grounding, focus sprint, thinking traps) | ✅ always | ✅ |
+| Bheja Map (6-skill radar), tiers, coach insights | ✅ | ✅ |
+| Android offline play (after one login) | ✅ | ✅ |
+
+- **30 games in 6 categories:** Focus · Memory · Math · Language · Executive · Mind Kitchen
+- **6 skills (radar):** Attention · Working Memory · Processing Speed · Mental Flexibility · Planning & Problem Solving · Verbal
+- **Adaptive difficulty:** each game has a level from 1 to 10. Accuracy of 85% or more moves you up a level; below 60% moves you down.
+- **ADHD-friendly Focus mode:** picks weighted toward attention, working memory and executive games, with short sprints and instant feedback.
+- **Bheja Score (0–1000):** the mean of your best 3 of the last 10 plays per game, averaged per category. Tiers: Kaccha → Tadka → Crispy → Masaledar → Bheja Master.
+
+## Tech stack
+
+| Layer | Tech |
+|---|---|
+| Backend | Groovy 4, Spring Boot 3.3 (Web, Security, Data JPA, Validation, Actuator), Java 17, Gradle 8.13 |
+| Database | MariaDB 11.4, Flyway migrations (H2 in MariaDB mode for tests) |
+| Auth | Stateless JWT (jjwt 0.12), BCrypt passwords, login throttling |
+| Payments | Stripe Checkout (web), Google Play Billing verification via the Android Publisher API (Android), dev "fake purchase" mode |
+| Web UI | Plain HTML/CSS/ES modules, no build step; SVG charts; Baloo 2 + Inter fonts |
+| Games | 30 ES-module games run by one shared host page (`play.html`) and a small game kit (keypad, keyboard, sounds, seeded RNG) |
+| Android | Kotlin 1.9, Jetpack Compose (Material 3), Navigation, Retrofit + OkHttp + kotlinx.serialization, EncryptedSharedPreferences, Play Billing 6, WebView + WebViewAssetLoader (bundled games, offline) |
+| Ops | Docker + Docker Compose (multi-stage build, non-root runtime user) |
+| QA | JUnit/Spring MockMvc tests, a 126-check API suite (`qa/api_qa.py`), a browser smoke test of every game |
+
+## Ports
+
+| Port (host → container) | Service | Notes |
+|---|---|---|
+| **8096 → 8096** | Bheja Fry app (`bhejafry-app-1`) | Web UI, game pages, REST API (`/api`), health (`/actuator/health`) |
+| **3310 → 3306** | MariaDB (`bhejafry-mariadb-1`) | DB `bhejafry`, user `bhejafry` |
+| 10.0.2.2:8096 | Android emulator → host | Default debug `BASE_URL` |
+| `<your-mac-ip>`:8096 | Phone on the same Wi-Fi → host | Build with `-PbhejaBaseUrl=http://<ip>:8096` |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Clients
+        W["Web browser<br/>index.html (SPA)<br/>play.html + games/*.js"]
+        A["Android app<br/>Kotlin + Compose"]
+        AW["WebView<br/>bundled play.html + games<br/>(offline)"]
+        AC[("Local cache + outbox<br/>levels, picks, stats, journal")]
+        A --> AW
+        AW <-- "JS bridge<br/>startGame / finishGame<br/>journalSave / journalList" --> A
+        A <--> AC
+    end
+
+    subgraph Docker["Docker Compose"]
+        subgraph App["bhejafry-app :8096 (Spring Boot)"]
+            SEC["JWT filter<br/>+ login throttle"]
+            API["REST controllers<br/>auth · me · games · daily · play<br/>sync · stats · journal · billing"]
+            SVC["Services<br/>DailyService (picks) · PlayService (levels, sync)<br/>StatsService (Bheja Map) · BillingService · JournalService"]
+            CAT["GameCatalog<br/>30 games, skills, score scales"]
+            STATIC["Static files<br/>web app + games"]
+            SEC --> API --> SVC --> CAT
+        end
+        DB[("MariaDB :3310<br/>users · game_progress · play_sessions<br/>daily_picks · subscriptions · journal_entries")]
+        SVC <--> DB
+    end
+
+    W -- "HTTPS JSON + JWT" --> SEC
+    W -- "GET pages, games" --> STATIC
+    A -- "REST + JWT (when online)<br/>sync/plays, daily/upcoming" --> SEC
+    SVC -- "Checkout + webhooks" --> STRIPE["Stripe"]
+    SVC -- "verify + acknowledge purchases" --> GP["Google Play<br/>Android Publisher API"]
+```
+
+**Request flow, one game:** the client asks to start (`POST /api/play/{id}/start`). The server checks the game is unlocked (today's pick, premium or Mind Kitchen) and returns a session with your level and a random seed. The game runs entirely in the browser or WebView. On finish (`POST /api/play/sessions/{id}/finish`) the server clamps the score, moves your level up or down, and updates your best, streak and Bheja Score.
+
+**Offline (Android):** games are bundled in the APK. The app starts and finishes games against its local cache, queues finished plays in an outbox, and uploads them to `POST /api/sync/plays` when online (idempotent, oldest first). Details: [docs/OFFLINE.md](docs/OFFLINE.md).
+
+## Run locally
+
+```bash
+cp .env.example .env                       # then set JWT_SECRET (openssl rand -base64 48)
+docker compose --profile app up -d --build # app on http://localhost:8096, MariaDB on 3310
+```
+
+Development with live reload of HTML/CSS/JS:
+
+```bash
+docker compose up -d mariadb
+./gradlew bootRun
+```
+
+Tests: `./gradlew test` · API QA: `python3 qa/api_qa.py` · Try a game without logging in: http://localhost:8096/play.html?game=number-rush&dev=1&level=5
+
+Android: see [android/README.md](android/README.md).
+
+## Configuration (env vars)
+
+| Var | Default | Notes |
+|---|---|---|
+| `DB_URL` / `DB_USER` / `DB_PASSWORD` | local compose DB | |
+| `JWT_SECRET` | random per start | **Set it (32+ chars)** or every restart logs everyone out |
+| `APP_ZONE` | `Asia/Kolkata` | day boundary for picks and streaks |
+| `APP_BASE_URL` | `http://localhost:8096` | used for Stripe redirect URLs |
+| `BILLING_DEV_MODE` | `true` | fake-purchase buttons and unverified Play tokens. **Set `false` in production.** |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` | empty | web card payments |
+| `GOOGLE_PACKAGE_NAME`, `GOOGLE_SERVICE_ACCOUNT_JSON` | `com.bhejafry.app`, empty | Play purchase verification |
+
+Prices (₹149/month, ₹999/year) live in `application.yml` under `bhejafry.billing.plans`.
+
+### Going live with payments
+1. **Stripe:** create a Product with two recurring Prices and set the `STRIPE_*` vars. Add a webhook endpoint `https://<host>/api/billing/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created|updated|deleted`.
+2. **Google Play:** create subscriptions `bheja_premium_monthly` and `bheja_premium_yearly`, plus a service account with order permissions, and set `GOOGLE_SERVICE_ACCOUNT_JSON`.
+3. Set `BILLING_DEV_MODE=false`.
+
+## Project layout
+
+```
+src/main/groovy/com/bhejafry/
+  catalog/    game catalogue (ids, categories, skills, score scales)
+  domain/     JPA entities + repositories
+  security/   JWT auth (stateless; shared by web + Android)
+  service/    daily picks, play sessions + offline sync, stats/Bheja Map, billing, journal
+  web/        REST controllers
+src/main/resources/
+  db/migration/   Flyway SQL
+  static/         web app (index.html), game host (play.html), games/<id>.js
+android/               Android app (Kotlin + Compose)
+docs/API.md            REST contract
+docs/GAME_CONTRACT.md  how to write a game module
+docs/OFFLINE.md        offline play design
+docs/QA_REPORT.md      latest QA results
+qa/api_qa.py           API QA suite
+```
+
+Adding a game: write `static/games/<id>.js` following [docs/GAME_CONTRACT.md](docs/GAME_CONTRACT.md), then add one line to `GameCatalog.groovy` and a glyph in `static/js/app.js`.
+
+## Future improvements
+
+**Product**
+- Daily reminders (push notifications) and a weekly progress email/summary
+- Friends, leagues and a weekly leaderboard; share-your-score cards
+- Hindi, Telugu, Tamil and other Indian languages for the UI and Language games
+- More games per category, plus seasonal or festival-themed game events
+- A "Focus Coach" plan for ADHD mode: scheduled sprints, body-doubling timer, streak shields
+- Parent/child and school modes (age-appropriate content, class dashboards)
+- Personal goals ("10 minutes a day") and achievements/badges
+
+**Platform**
+- Host it online (managed MariaDB, HTTPS, CDN for static files) and build a signed Android release
+- Google Play Real-time Developer Notifications (Pub/Sub) for instant renewals and cancellations
+- Web offline support (PWA / service worker), like the Android app has
+- Sign in with Google; password reset by email; account deletion and data export (privacy compliance)
+- iOS app (reuse the bundled game host in a WKWebView)
+- Server-side anti-cheat (plausibility checks per game) and rate limiting at the edge
+- Analytics on game difficulty to tune `scoreScale` and levels from real players
+- Admin panel: users, subscriptions, content (proverbs, words, scenarios) without code changes
+- CI pipeline (tests, API QA, game smoke test, Docker image build) and automated Android builds
+- Bundle the Baloo 2 / Inter fonts locally so offline play keeps the brand typography

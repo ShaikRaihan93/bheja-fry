@@ -1,0 +1,175 @@
+package com.bhejafry.web
+
+import com.bhejafry.security.CurrentUser
+import com.bhejafry.service.*
+import jakarta.validation.Valid
+import jakarta.validation.constraints.Email
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.*
+
+class RegisterRequest {
+    @NotBlank @Size(max = 80) String name
+    @NotBlank @Email @Size(max = 190) String email
+    @NotBlank @Size(min = 8, max = 100) String password
+}
+
+class LoginRequest {
+    @NotBlank String email
+    @NotBlank String password
+}
+
+@RestController
+@RequestMapping('/api/auth')
+class AuthController {
+    private final UserService users
+    private final LoginThrottle throttle
+
+    AuthController(UserService users, LoginThrottle throttle) { this.users = users; this.throttle = throttle }
+
+    @PostMapping('/register')
+    Map register(@Valid @RequestBody RegisterRequest r) { users.register(r.name, r.email, r.password) }
+
+    @PostMapping('/login')
+    Map login(@Valid @RequestBody LoginRequest r) {
+        throttle.check(r.email)
+        try {
+            Map out = users.login(r.email, r.password)
+            throttle.success(r.email)
+            out
+        } catch (ApiException e) {
+            throttle.failure(r.email)
+            throw e
+        }
+    }
+}
+
+@RestController
+@RequestMapping('/api/me')
+class MeController {
+    private final UserService users
+
+    MeController(UserService users) { this.users = users }
+
+    @GetMapping
+    Map me() { users.view(users.get(CurrentUser.id())) }
+
+    @PostMapping('/goals')
+    Map goals(@RequestBody Map body) {
+        users.setGoals(CurrentUser.id(), (body.goals ?: []) as List<String>, body.adhdMode as boolean)
+    }
+}
+
+@RestController
+@RequestMapping('/api')
+class GameController {
+    private final GameService games
+    private final UserService users
+    private final StatsService stats
+
+    private final DailyService daily
+
+    GameController(GameService games, UserService users, StatsService stats, DailyService daily) {
+        this.games = games; this.users = users; this.stats = stats; this.daily = daily
+    }
+
+    @GetMapping('/games')
+    List<Map> all() { games.all(users.get(CurrentUser.id())) }
+
+    @GetMapping('/daily')
+    Map daily() { games.today(users.get(CurrentUser.id())) }
+
+    /** Today's and the next days' picks, so the Android app can unlock the right games offline. */
+    @GetMapping('/daily/upcoming')
+    List<Map> upcoming(@RequestParam(defaultValue = '7') int days) {
+        daily.upcoming(users.get(CurrentUser.id()), stats.today(), days)
+    }
+
+    @GetMapping('/stats')
+    Map stats() { stats.stats(CurrentUser.id()) }
+}
+
+@RestController
+@RequestMapping('/api/play')
+class PlayController {
+    private final PlayService play
+
+    PlayController(PlayService play) { this.play = play }
+
+    @PostMapping('/{gameId}/start')
+    Map start(@PathVariable String gameId) { play.start(CurrentUser.id(), gameId) }
+
+    @PostMapping('/sessions/{sessionId}/finish')
+    Map finish(@PathVariable String sessionId, @RequestBody Map body) {
+        // anything that isn't a JSON number counts as 0 rather than blowing up
+        def num = { v -> v instanceof Number ? (Number) v : null }
+        play.finish(CurrentUser.id(), sessionId, num(body.score), num(body.accuracy), num(body.durationMs),
+            body.stats instanceof Map ? body.stats as Map : null)
+    }
+}
+
+@RestController
+@RequestMapping('/api/billing')
+class BillingController {
+    private final BillingService billing
+
+    BillingController(BillingService billing) { this.billing = billing }
+
+    @GetMapping('/config')
+    Map config() { billing.config() }
+
+    @PostMapping('/stripe/checkout')
+    Map checkout(@RequestBody Map body) { billing.stripeCheckout(CurrentUser.id(), body.plan as String) }
+
+    @PostMapping('/stripe/webhook')
+    ResponseEntity<Void> webhook(@RequestBody String payload, @RequestHeader(name = 'Stripe-Signature', required = false) String sig) {
+        billing.stripeWebhook(payload, sig)
+        ResponseEntity.ok().build()
+    }
+
+    @PostMapping('/google/verify')
+    Map google(@RequestBody Map body) {
+        billing.googleVerify(CurrentUser.id(), body.productId as String, body.purchaseToken as String)
+    }
+
+    @PostMapping('/dev/activate')
+    Map devActivate(@RequestBody Map body) { billing.devActivate(CurrentUser.id(), (body.plan ?: 'monthly') as String) }
+
+    @PostMapping('/dev/cancel')
+    Map devCancel() { billing.devCancel(CurrentUser.id()) }
+}
+
+@RestController
+@RequestMapping('/api/journal')
+class JournalController {
+    private final JournalService journal
+
+    JournalController(JournalService journal) { this.journal = journal }
+
+    @PostMapping
+    Map add(@RequestBody Map body) {
+        journal.add(CurrentUser.id(), body.kind as String, body.data, body.clientId instanceof String ? body.clientId as String : null)
+    }
+
+    @GetMapping
+    List<Map> list(@RequestParam String kind) { journal.list(CurrentUser.id(), kind) }
+
+    @DeleteMapping('/{id}')
+    ResponseEntity<Void> delete(@PathVariable Long id) {
+        journal.delete(CurrentUser.id(), id)
+        ResponseEntity.noContent().build()
+    }
+}
+
+@RestController
+@RequestMapping('/api/sync')
+class SyncController {
+    private final PlayService play
+
+    SyncController(PlayService play) { this.play = play }
+
+    /** Plays finished offline on Android; see docs/OFFLINE.md. */
+    @PostMapping('/plays')
+    Map plays(@RequestBody Map body) { play.sync(CurrentUser.id(), body.plays instanceof List ? body.plays as List<Map> : []) }
+}

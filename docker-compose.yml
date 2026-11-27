@@ -1,0 +1,46 @@
+name: bhejafry
+
+services:
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-bhejaroot}
+      MARIADB_DATABASE: bhejafry
+      MARIADB_USER: bhejafry
+      MARIADB_PASSWORD: ${DB_PASSWORD:-bhejafry}
+    ports:
+      - "3310:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    profiles: ["app"]
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mariadb://mariadb:3306/bhejafry
+      DB_USER: bhejafry
+      DB_PASSWORD: ${DB_PASSWORD:-bhejafry}
+      JWT_SECRET: ${JWT_SECRET:-}
+      BILLING_DEV_MODE: ${BILLING_DEV_MODE:-true}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_MONTHLY: ${STRIPE_PRICE_MONTHLY:-}
+      STRIPE_PRICE_YEARLY: ${STRIPE_PRICE_YEARLY:-}
+      GOOGLE_PACKAGE_NAME: ${GOOGLE_PACKAGE_NAME:-com.bhejafry.app}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${GOOGLE_SERVICE_ACCOUNT_JSON:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8096}
+    ports:
+      - "8096:8096"
+
+volumes:
+  mariadb_data:
