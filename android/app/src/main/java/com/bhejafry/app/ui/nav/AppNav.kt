@@ -1,0 +1,199 @@
+package com.bhejafry.app.ui.nav
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.bhejafry.app.container
+import com.bhejafry.app.data.AuthState
+import com.bhejafry.app.ui.auth.AuthScreen
+import com.bhejafry.app.ui.auth.GoalsScreen
+import com.bhejafry.app.ui.components.OfflineBanner
+import com.bhejafry.app.ui.games.GamesScreen
+import com.bhejafry.app.ui.home.HomeScreen
+import com.bhejafry.app.ui.onboarding.OnboardingScreen
+import com.bhejafry.app.ui.onboarding.SplashScreen
+import com.bhejafry.app.ui.play.PlayScreen
+import com.bhejafry.app.ui.premium.PremiumScreen
+import com.bhejafry.app.ui.profile.ProfileScreen
+import com.bhejafry.app.ui.stats.StatsScreen
+
+object Routes {
+    const val SPLASH = "splash"
+    const val ONBOARDING = "onboarding"
+    const val AUTH = "auth"
+    const val GOALS = "goals?edit={edit}"
+    const val MAIN = "main"
+    const val PLAY = "play/{gameId}"
+    const val PREMIUM = "premium"
+
+    fun goals(edit: Boolean) = "goals?edit=$edit"
+    fun play(gameId: String) = "play/$gameId"
+
+    val signedOutRoutes = setOf(SPLASH, ONBOARDING, AUTH)
+}
+
+@Composable
+fun BhejaRoot() {
+    val c = LocalContext.current.container
+    val nav = rememberNavController()
+    val auth by c.session.state.collectAsStateWithLifecycle()
+
+    // Global auth guard: a 401 anywhere logs out -> back to login; un-onboarded users get the goal picker.
+    LaunchedEffect(auth) {
+        val route = nav.currentDestination?.route ?: return@LaunchedEffect
+        when (val s = auth) {
+            AuthState.LoggedOut -> if (route !in Routes.signedOutRoutes) {
+                nav.navigate(Routes.AUTH) { popUpTo(nav.graph.id) { inclusive = true } }
+            }
+            is AuthState.LoggedIn -> if (!s.user.onboarded && route == Routes.MAIN) {
+                nav.navigate(Routes.goals(false)) { popUpTo(nav.graph.id) { inclusive = true } }
+            }
+        }
+    }
+
+    NavHost(navController = nav, startDestination = Routes.SPLASH) {
+        composable(Routes.SPLASH) {
+            SplashScreen(onDone = { dest ->
+                nav.navigate(dest) { popUpTo(Routes.SPLASH) { inclusive = true } }
+            })
+        }
+        composable(Routes.ONBOARDING) {
+            OnboardingScreen(onFinish = {
+                c.settings.onboardingSeen = true
+                nav.navigate(Routes.AUTH) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
+            })
+        }
+        composable(Routes.AUTH) {
+            AuthScreen(onAuthenticated = { user ->
+                nav.navigate(if (user.onboarded) Routes.MAIN else Routes.goals(false)) {
+                    popUpTo(Routes.AUTH) { inclusive = true }
+                }
+            })
+        }
+        composable(
+            Routes.GOALS,
+            arguments = listOf(navArgument("edit") { type = NavType.BoolType; defaultValue = false }),
+        ) { entry ->
+            val editing = entry.arguments?.getBoolean("edit") ?: false
+            GoalsScreen(
+                editing = editing,
+                onDone = {
+                    if (editing) nav.popBackStack()
+                    else nav.navigate(Routes.MAIN) { popUpTo(nav.graph.id) { inclusive = true } }
+                },
+                onBack = { nav.popBackStack() },
+            )
+        }
+        composable(Routes.MAIN) {
+            MainScaffold(
+                onPlay = { nav.navigate(Routes.play(it)) },
+                onPremium = { nav.navigate(Routes.PREMIUM) },
+                onEditGoals = { nav.navigate(Routes.goals(true)) },
+            )
+        }
+        composable(Routes.PLAY, arguments = listOf(navArgument("gameId") { type = NavType.StringType })) { entry ->
+            PlayScreen(
+                gameId = entry.arguments?.getString("gameId").orEmpty(),
+                onClose = { nav.popBackStack() },
+                onPremium = { nav.navigate(Routes.PREMIUM) { popUpTo(Routes.PLAY) { inclusive = true } } },
+            )
+        }
+        composable(Routes.PREMIUM) {
+            PremiumScreen(onBack = { nav.popBackStack() })
+        }
+    }
+}
+
+private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
+    HOME("home", "Home", Icons.Rounded.Home),
+    GAMES("games", "Games", Icons.Rounded.SportsEsports),
+    STATS("stats", "Stats", Icons.Rounded.BarChart),
+    PROFILE("profile", "Profile", Icons.Rounded.Person),
+}
+
+@Composable
+private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEditGoals: () -> Unit) {
+    val tabs = rememberNavController()
+    val offline by LocalContext.current.container.offline.collectAsStateWithLifecycle()
+    val current by tabs.currentBackStackEntryAsState()
+    val route = current?.destination?.route.orEmpty()
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                Tab.values().forEach { tab ->
+                    NavigationBarItem(
+                        selected = route.startsWith(tab.route),
+                        onClick = { tabs.goTo(tab.route) },
+                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                    )
+                }
+            }
+        },
+    ) { padding ->
+      Column(Modifier.padding(padding)) {
+        AnimatedVisibility(visible = offline) { OfflineBanner() }
+        NavHost(tabs, startDestination = Tab.HOME.route, modifier = Modifier.weight(1f)) {
+            composable(Tab.HOME.route) {
+                HomeScreen(
+                    onPlay = onPlay,
+                    onPremium = onPremium,
+                    onSeeAll = { cat -> tabs.goTo(if (cat == null) "games" else "games?cat=$cat") },
+                )
+            }
+            composable(
+                "games?cat={cat}",
+                arguments = listOf(navArgument("cat") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            ) { entry ->
+                GamesScreen(initialCategory = entry.arguments?.getString("cat"), onPlay = onPlay, onPremium = onPremium)
+            }
+            composable(Tab.STATS.route) { StatsScreen() }
+            composable(Tab.PROFILE.route) { ProfileScreen(onPremium = onPremium, onEditGoals = onEditGoals) }
+        }
+      }
+    }
+}
+
+private fun NavHostController.goTo(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = !route.contains("?")
+    }
+}
+

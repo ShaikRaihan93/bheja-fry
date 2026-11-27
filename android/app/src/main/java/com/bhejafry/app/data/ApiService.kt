@@ -1,0 +1,27 @@
+package com.bhejafry.app.data
+
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Query
+
+interface ApiService {
+    @POST("api/auth/register") suspend fun register(@Body body: RegisterRequest): AuthResponse
+    @POST("api/auth/login") suspend fun login(@Body body: LoginRequest): AuthResponse
+    @GET("api/me") suspend fun me(): User
+    @POST("api/me/goals") suspend fun setGoals(@Body body: GoalsRequest): User
+
+    @GET("api/games") suspend fun games(): List<Game>
+    @GET("api/daily") suspend fun daily(): Daily
+    @GET("api/stats") suspend fun stats(): Stats
+    @GET("api/daily/upcoming") suspend fun upcoming(@Query("days") days: Int): List<UpcomingDay>
+
+    @POST("api/sync/plays") suspend fun syncPlays(@Body body: SyncPlaysRequest): SyncPlaysResponse
+    @POST("api/journal") suspend fun journalAdd(@Body body: JournalAddRequest): JournalItem
+    @GET("api/journal") suspend fun journalList(@Query("kind") kind: String): List<JournalItem>
+
+    @GET("api/billing/config") suspend fun billingConfig(): BillingConfig
+    @POST("api/billing/google/verify") suspend fun verifyGoogle(@Body body: VerifyRequest): User
+    @POST("api/billing/dev/activate") suspend fun devActivate(@Body body: PlanRequest): User
+    @POST("api/billing/dev/cancel") suspend fun devCancel(): User
+}

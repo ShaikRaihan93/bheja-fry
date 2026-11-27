@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original Bheja Fry mark: a little brain sizzling in a kadhai (pan). 108dp adaptive canvas, art kept inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- sizzle / steam -->
+    <path android:strokeColor="#FFF3E6" android:strokeWidth="2.6" android:strokeLineCap="round"
+        android:pathData="M44,36 C42,33 46,31 44,28" />
+    <path android:strokeColor="#FFF3E6" android:strokeWidth="2.6" android:strokeLineCap="round"
+        android:pathData="M54,33 C52,30 56,28 54,25" />
+    <path android:strokeColor="#FFF3E6" android:strokeWidth="2.6" android:strokeLineCap="round"
+        android:pathData="M64,36 C62,33 66,31 64,28" />
+    <!-- brain -->
+    <path android:fillColor="#FFC2D1"
+        android:pathData="M35,60 C31,54 35,47 41,48 C41,42 48,38 54,42 C59,38 67,41 67,47 C73,47 77,54 73,60 Z" />
+    <path android:strokeColor="#E86A8E" android:strokeWidth="2.2" android:strokeLineCap="round"
+        android:pathData="M54,43 C51,47 57,51 54,58" />
+    <path android:strokeColor="#E86A8E" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M42,52 C45,51 47,53 47,56" />
+    <path android:strokeColor="#E86A8E" android:strokeWidth="2" android:strokeLineCap="round"
+        android:pathData="M66,52 C63,51 61,53 61,56" />
+    <!-- kadhai handles -->
+    <path android:fillColor="#3B2416"
+        android:pathData="M22,57 L31,57 L31,63 L24,63 C22.3,63 21,61.7 21,60 L21,58 C21,57.4 21.4,57 22,57 Z" />
+    <path android:fillColor="#3B2416"
+        android:pathData="M86,57 L77,57 L77,63 L84,63 C85.7,63 87,61.7 87,60 L87,58 C87,57.4 86.6,57 86,57 Z" />
+    <!-- kadhai bowl -->
+    <path android:fillColor="#3B2416"
+        android:pathData="M28,57 L80,57 C80,72 68,82 54,82 C40,82 28,72 28,57 Z" />
+    <path android:fillColor="#5A3A26"
+        android:pathData="M28,57 L80,57 L79.6,60 L28.4,60 Z" />
+</vector>
