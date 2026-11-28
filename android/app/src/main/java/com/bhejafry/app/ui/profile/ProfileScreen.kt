@@ -64,6 +64,7 @@ import com.bhejafry.app.ui.components.Category
 import com.bhejafry.app.ui.components.WellbeingNote
 import com.bhejafry.app.ui.theme.Bheja
 import com.bhejafry.app.ui.theme.Saffron
+import com.bhejafry.app.ui.theme.saffronText
 import kotlinx.coroutines.launch
 
 @Composable
@@ -91,7 +92,7 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
             Box(Modifier.size(64.dp).clip(CircleShape).background(Saffron), contentAlignment = Alignment.Center) {
                 Text(
                     user.name.trim().firstOrNull()?.uppercase() ?: "B",
-                    style = MaterialTheme.typography.headlineMedium, color = Color.White,
+                    style = MaterialTheme.typography.headlineMedium, color = com.bhejafry.app.ui.theme.Aubergine,
                 )
             }
             Spacer(Modifier.width(14.dp))
@@ -124,7 +125,7 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (!user.premium) Text("Upgrade", style = MaterialTheme.typography.labelLarge, color = Saffron)
+                if (!user.premium) Text("Upgrade", style = MaterialTheme.typography.labelLarge, color = saffronText())
             }
         }
 
@@ -132,7 +133,7 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
         Group {
             SettingRow(Icons.Rounded.Edit, "Name", subtitle = user.name.ifBlank { "Not set" }, onClick = if (offline) null else ({ editName = true })) {
                 if (offline) Text("Needs internet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else Text("Edit", style = MaterialTheme.typography.labelLarge, color = Saffron)
+                else Text("Edit", style = MaterialTheme.typography.labelLarge, color = saffronText())
             }
             SettingRow(Icons.Rounded.Key, "Sign-in methods", subtitle = authMethodsLabel(user.authMethods)) { }
         }

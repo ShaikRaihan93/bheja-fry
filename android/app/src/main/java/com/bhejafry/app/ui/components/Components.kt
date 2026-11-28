@@ -51,23 +51,17 @@ import com.bhejafry.app.R
 import com.bhejafry.app.data.Tiers
 import com.bhejafry.app.ui.theme.Bheja
 import com.bhejafry.app.ui.theme.Saffron
+import com.bhejafry.app.ui.theme.saffronText
 
 /** The app mark: brain in a kadhai on a saffron disc (same art as the launcher icon). */
 @Composable
 fun BrandMark(size: Dp = 96.dp, modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(Saffron),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_launcher_foreground),
-            contentDescription = "Bheja Fry",
-            modifier = Modifier.size(size * 1.5f),
-        )
-    }
+    // Brand kit v1 mascot: the thinking brain in a saffron kadhai (transparent PNG)
+    Image(
+        painter = painterResource(R.drawable.brand_symbol),
+        contentDescription = "Bheja Fry",
+        modifier = modifier.size(size * 1.25f),
+    )
 }
 
 @Composable
@@ -160,7 +154,7 @@ fun InsightCard(text: String, modifier: Modifier = Modifier) {
             IconBadge(Icons.Rounded.AutoAwesome, Saffron, MaterialTheme.colorScheme.surface, size = 36.dp)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text("Coach ka gyaan", style = MaterialTheme.typography.labelSmall, color = Saffron)
+                Text("Coach ka gyaan", style = MaterialTheme.typography.labelSmall, color = saffronText())
                 Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             }
         }

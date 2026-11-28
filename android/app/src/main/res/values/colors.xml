@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="saffron">#FF6B1A</color>
-    <color name="saffron_strong">#E85A0C</color>
-    <color name="bf_bg">#FFF8F1</color>
-    <color name="bf_bg_dark">#14121F</color>
-    <color name="ic_launcher_background">#FF6B1A</color>
+    <!-- Brand kit v1 -->
+    <color name="saffron">#FF9200</color>
+    <color name="saffron_strong">#E07D00</color>
+    <color name="aubergine">#36052E</color>
+    <color name="coral">#FF657A</color>
+    <color name="bf_bg">#FFF8EF</color>
+    <color name="bf_bg_dark">#1A0B18</color>
+    <color name="bhejafry_icon_background">#FFF8EF</color>
+    <color name="ic_launcher_background">#FFF8EF</color>
 </resources>

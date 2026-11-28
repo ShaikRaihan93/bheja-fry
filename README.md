@@ -1,5 +1,7 @@
 # Bheja Fry 🔥🧠
 
+![Bheja Fry: Thoda bheja lagao.](docs/brand/banner.png)
+
 *Fry your bheja, the healthy way.* Short daily brain games for focus, memory, math, English and executive skills, plus **Mind Kitchen**, a set of calm CBT-style wellbeing tools. Web app + Android app.
 
 > Bheja Fry is for practice and wellbeing, not a medical treatment. Brain-training research mostly shows gains on the trained tasks, so don't market it as treating ADHD or any condition.

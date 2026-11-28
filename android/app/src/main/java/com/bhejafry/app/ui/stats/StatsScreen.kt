@@ -57,6 +57,7 @@ import com.bhejafry.app.ui.components.TierPill
 import com.bhejafry.app.ui.nav.appViewModel
 import com.bhejafry.app.ui.theme.Bheja
 import com.bhejafry.app.ui.theme.Saffron
+import com.bhejafry.app.ui.theme.saffronText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -136,7 +137,7 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("BHEJA SCORE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${st.bhejaScore}", style = MaterialTheme.typography.displayMedium, color = Saffron)
+                        Text("${st.bhejaScore}", style = MaterialTheme.typography.displayMedium, color = saffronText())
                     }
                     TierPill(st.tier, st.bhejaScore)
                 }

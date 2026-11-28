@@ -24,9 +24,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
-// Brand tokens (mirrors src/main/resources/static/css/tokens.css)
-val Saffron = Color(0xFFFF6B1A)
-val SaffronStrong = Color(0xFFE85A0C)
+// Brand tokens: Brand Kit v1 "The Thinking Pan" (mirrors src/main/resources/static/css/tokens.css)
+val Saffron = Color(0xFFFF9200)        // fills, icons, rings, switches
+val SaffronStrong = Color(0xFFE07D00)
+val SaffronInk = Color(0xFFB35A00)     // saffron for TEXT on light backgrounds (readable contrast)
+val Coral = Color(0xFFFF657A)
+val Aubergine = Color(0xFF36052E)      // brand ink: headings and text on saffron
 val Gold = Color(0xFFF5B301)
 val Success = Color(0xFF16A34A)
 val Danger = Color(0xFFE11D48)
@@ -54,7 +57,7 @@ private val LightBheja = BhejaColors(
     mind = Color(0xFF65A30D), mindSoft = Color(0xFFECFCCB),
     gold = Gold, goldSoft = Color(0xFFFFF4CC),
     success = Success, successSoft = Color(0xFFDCFCE7),
-    primarySoft = Color(0xFFFFE6D5),
+    primarySoft = Color(0xFFFFE9CC),
     isDark = false,
 )
 
@@ -63,34 +66,34 @@ private val DarkBheja = LightBheja.copy(
     mathSoft = Color(0xFF182A4A), languageSoft = Color(0xFF3A1830),
     executiveSoft = Color(0xFF3A2E0E), mindSoft = Color(0xFF22320F),
     goldSoft = Color(0xFF3A2F0C), successSoft = Color(0xFF12301F),
-    primarySoft = Color(0xFF3A2416),
+    primarySoft = Color(0xFF3D2410),
     isDark = true,
 )
 
 private val LightScheme: ColorScheme = lightColorScheme(
-    primary = Saffron, onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFE6D5), onPrimaryContainer = Color(0xFF5A2200),
-    secondary = Color(0xFF1E1B2E), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFDF1E6), onSecondaryContainer = Color(0xFF1E1B2E),
-    tertiary = Gold, onTertiary = Color(0xFF2B1F00),
-    background = Color(0xFFFFF8F1), onBackground = Color(0xFF1E1B2E),
-    surface = Color(0xFFFFFFFF), onSurface = Color(0xFF1E1B2E),
-    surfaceVariant = Color(0xFFFDF1E6), onSurfaceVariant = Color(0xFF6B6680),
-    outline = Color(0xFFE3D3C2), outlineVariant = Color(0xFFEFE3D6),
+    primary = Saffron, onPrimary = Aubergine,
+    primaryContainer = Color(0xFFFFE9CC), onPrimaryContainer = Color(0xFF5A2E00),
+    secondary = Aubergine, onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFEFE0), onSecondaryContainer = Aubergine,
+    tertiary = Coral, onTertiary = Aubergine,
+    background = Color(0xFFFFF8EF), onBackground = Aubergine,
+    surface = Color(0xFFFFFFFF), onSurface = Aubergine,
+    surfaceVariant = Color(0xFFFFEFE0), onSurfaceVariant = Color(0xFF6E5468),
+    outline = Color(0xFFEBD3BE), outlineVariant = Color(0xFFF3E3D3),
     error = Danger, onError = Color.White,
     errorContainer = Color(0xFFFFE4E6), onErrorContainer = Color(0xFF7A0A24),
 )
 
 private val DarkScheme: ColorScheme = darkColorScheme(
-    primary = Color(0xFFFF7A2E), onPrimary = Color(0xFF2A1100),
-    primaryContainer = Color(0xFF3A2416), onPrimaryContainer = Color(0xFFFFD9C2),
-    secondary = Color(0xFFF4F1FA), onSecondary = Color(0xFF14121F),
-    secondaryContainer = Color(0xFF272339), onSecondaryContainer = Color(0xFFF4F1FA),
-    tertiary = Gold, onTertiary = Color(0xFF2B1F00),
-    background = Color(0xFF14121F), onBackground = Color(0xFFF4F1FA),
-    surface = Color(0xFF1E1B2E), onSurface = Color(0xFFF4F1FA),
-    surfaceVariant = Color(0xFF272339), onSurfaceVariant = Color(0xFFA7A1BC),
-    outline = Color(0xFF433D5C), outlineVariant = Color(0xFF332E48),
+    primary = Color(0xFFFFA42E), onPrimary = Aubergine,
+    primaryContainer = Color(0xFF3D2410), onPrimaryContainer = Color(0xFFFFDDB3),
+    secondary = Color(0xFFFFEFF6), onSecondary = Aubergine,
+    secondaryContainer = Color(0xFF2E1529), onSecondaryContainer = Color(0xFFFFEFF6),
+    tertiary = Coral, onTertiary = Aubergine,
+    background = Color(0xFF1A0B18), onBackground = Color(0xFFFFEFF6),
+    surface = Color(0xFF26121F), onSurface = Color(0xFFFFEFF6),
+    surfaceVariant = Color(0xFF2E1529), onSurfaceVariant = Color(0xFFC9AFC2),
+    outline = Color(0xFF4F2C47), outlineVariant = Color(0xFF3B1F36),
     error = Color(0xFFFB7185), onError = Color(0xFF3A0010),
     errorContainer = Color(0xFF3A1622), onErrorContainer = Color(0xFFFFD9DF),
 )
@@ -148,3 +151,8 @@ fun BhejaFryTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composab
         MaterialTheme(colorScheme = scheme, typography = BhejaTypography, shapes = BhejaShapes, content = content)
     }
 }
+
+
+/** Saffron for text: darker ink on light backgrounds for readability, bright saffron in dark mode. */
+@Composable
+fun saffronText(): Color = if (Bheja.colors.isDark) Saffron else SaffronInk

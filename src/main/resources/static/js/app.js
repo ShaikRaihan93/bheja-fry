@@ -23,6 +23,11 @@ const GLYPH = {
   'dual-n-back': '🔁', 'tower-tadka': '🥞', 'rule-flip': '🔀', 'trail-switch': '🧵', 'symbol-swap': '🔣',
   'thinking-traps': '🪤', 'thought-record': '📝', 'box-breathing': '🫁', 'grounding-54321': '🖐️', 'focus-sprint': '🍵',
 };
+function brandLogo(href, cls = '') {
+  return el('a', { class: 'brand ' + cls, href, 'aria-label': 'Bheja Fry home' },
+    el('img', { class: 'brand-full', src: '/brand/logo-horizontal.png', srcset: '/brand/logo-horizontal.png 1x, /brand/logo-horizontal@2x.png 2x', alt: 'Bheja Fry' }),
+    el('span', { class: 'brand-dark' }, el('img', { src: '/brand/symbol.png', srcset: '/brand/symbol.png 1x, /brand/symbol@2x.png 2x', alt: '' }), el('span', {}, 'Bheja ', el('b', {}, 'Fry'))));
+}
 const WELLBEING = 'Bheja Fry is for practice and wellbeing, not a medical treatment. If you’re struggling, please talk to a professional. India: Tele-MANAS 14416 (free, 24x7).';
 
 // ---------- helpers ----------
@@ -53,7 +58,7 @@ function icon(name) {
 function playUrl(id) { return `/play.html?game=${encodeURIComponent(id)}`; }
 function firstName() { return (state.user?.name || '').split(' ')[0] || 'friend'; }
 function greeting() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
-function loading() { return el('div', { class: 'boot', style: { minHeight: '40vh' } }, el('img', { src: '/img/logo.svg', width: 48, height: 48, alt: '' })); }
+function loading() { return el('div', { class: 'boot', style: { minHeight: '40vh' } }, el('img', { src: '/brand/symbol.png', width: 64, height: 64, alt: '' })); }
 
 // ---------- theme ----------
 function applyTheme() {
@@ -68,7 +73,7 @@ function shell(active, content) {
   const u = state.user;
   return el('div', { class: 'shell' },
     el('header', { class: 'topbar' }, el('div', { class: 'topbar-in' },
-      el('a', { class: 'brand', href: '#/home' }, el('img', { src: '/img/logo.svg', alt: '' }), el('span', {}, 'Bheja ', el('b', {}, 'Fry'))),
+      brandLogo('#/home'),
       el('nav', { class: 'nav' }, links.slice(0, 4).map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, label))),
       el('div', { class: 'top-right' },
         el('span', { class: 'pill', title: 'Day streak' }, '🔥 ', String(u.streak)),
@@ -109,12 +114,13 @@ async function viewLanding() {
   const plans = cfg?.plans || [];
   app.replaceChildren(el('div', {},
     el('nav', { class: 'landing-nav' },
-      el('a', { class: 'brand', href: '#/' }, el('img', { src: '/img/logo.svg', alt: '' }), el('span', {}, 'Bheja ', el('b', {}, 'Fry'))),
+      brandLogo('#/'),
       el('div', { style: { marginLeft: 'auto', display: 'flex', gap: '8px' } },
         el('a', { class: 'btn ghost small', href: '#/login' }, 'Log in'),
         el('a', { class: 'btn small', href: '#/register' }, 'Start free'))),
     el('section', { class: 'landing-hero' },
       el('div', {},
+        el('p', { class: 'tagline' }, 'Thoda bheja lagao.'),
         el('h1', {}, 'Fry your bheja, ', el('em', {}, 'the healthy way.')),
         el('p', { class: 'lead' }, '5-minute daily brain games for focus, memory, math and English. Plus a calm Mind Kitchen for the days your bheja is already fried.'),
         el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } },
@@ -122,7 +128,7 @@ async function viewLanding() {
           el('a', { class: 'btn ghost', href: '#/login' }, 'I have an account')),
         el('p', { class: 'muted', style: { fontSize: '14px', marginTop: '14px' } }, '3 free games every day · 30 games · no card needed')),
       el('div', { class: 'hero-art', 'aria-hidden': 'true' },
-        el('div', { class: 'tile t1' }, '🎯'), el('div', { class: 'tile t2' }, '🧠'), el('div', { class: 'tile t3' }, '🔥'),
+        el('div', { class: 'tile t1' }, '🎯'), el('div', { class: 'tile t2' }, '🧠'), el('div', { class: 'tile t3' }, el('img', { class: 'hero-mascot', src: '/brand/symbol@2x.png', alt: '' })),
         el('div', { class: 'tile t4' }, '➗'), el('div', { class: 'tile t5' }, '📖'))),
     el('section', { class: 'landing-section' },
       el('div', { class: 'feature-grid' },
@@ -331,7 +337,8 @@ function authBackdrop() {
 
 function authHero() {
   return el('aside', { class: 'auth-hero' },
-    el('a', { class: 'brand hero-brand', href: '#/' }, el('img', { src: '/img/logo.svg', alt: '' }), el('span', {}, 'Bheja ', el('b', {}, 'Fry'))),
+    brandLogo('#/', 'hero-brand'),
+    el('p', { class: 'tagline' }, 'Thoda bheja lagao.'),
     el('h1', { class: 'hero-title' }, 'Fry your bheja,', el('br'), el('em', {}, 'the healthy way.')),
     el('p', { class: 'hero-sub' }, 'Five minutes of brain games a day, plus calm tools for the days your bheja is already fried.'),
     wellbeingCard(),
@@ -373,7 +380,7 @@ function authView(mode) {
   };
   showMain();
   app.replaceChildren(el('div', { class: 'auth-wrap auth-split' }, authBackdrop(), authHero(), el('div', { class: 'card auth-card' },
-    el('a', { class: 'brand card-brand', href: '#/' }, el('img', { src: '/img/logo.svg', alt: '' }), el('span', {}, 'Bheja ', el('b', {}, 'Fry'))),
+    brandLogo('#/', 'card-brand'),
     el('h2', { style: { margin: '8px 0 4px' } }, isReg ? 'Start frying (healthily)' : 'Welcome back!'),
     el('p', { class: 'muted', style: { margin: '0 0 20px' } }, isReg ? '3 free games every day. No card needed.' : 'Your bheja missed you.'),
     body)));

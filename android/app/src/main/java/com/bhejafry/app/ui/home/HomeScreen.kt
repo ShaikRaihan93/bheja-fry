@@ -57,7 +57,10 @@ import com.bhejafry.app.ui.components.WellbeingNote
 import com.bhejafry.app.ui.nav.appViewModel
 import com.bhejafry.app.ui.theme.Bheja
 import com.bhejafry.app.ui.theme.Saffron
+import com.bhejafry.app.ui.theme.saffronText
 import com.bhejafry.app.ui.theme.SaffronStrong
+import com.bhejafry.app.ui.theme.Coral
+import com.bhejafry.app.ui.theme.Aubergine
 import java.util.Calendar
 
 @Composable
@@ -183,12 +186,12 @@ private fun ScoreHero(score: Int, tier: String?, premium: Boolean, bestStreak: I
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.extraLarge)
-            .background(Brush.linearGradient(listOf(Saffron, SaffronStrong)))
+            .background(Brush.linearGradient(listOf(Saffron, Coral)))
             .padding(20.dp),
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("BHEJA SCORE", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f), modifier = Modifier.weight(1f))
+                Text("BHEJA SCORE", style = MaterialTheme.typography.labelSmall, color = Aubergine.copy(alpha = 0.85f), modifier = Modifier.weight(1f))
                 if (premium) {
                     Surface(shape = RoundedCornerShape(50), color = Bheja.colors.gold) {
                         Row(Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -199,12 +202,12 @@ private fun ScoreHero(score: Int, tier: String?, premium: Boolean, bestStreak: I
                     }
                 }
             }
-            Text("$score", style = MaterialTheme.typography.displayLarge, color = Color.White)
+            Text("$score", style = MaterialTheme.typography.displayLarge, color = Aubergine)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TierPill(tier, score, color = Color.White)
+                TierPill(tier, score, color = Aubergine)
                 Spacer(Modifier.width(8.dp))
                 if (bestStreak > 0) {
-                    Text("Best streak: $bestStreak " + (if (bestStreak == 1) "day" else "days"), style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f))
+                    Text("Best streak: $bestStreak " + (if (bestStreak == 1) "day" else "days"), style = MaterialTheme.typography.bodySmall, color = Aubergine.copy(alpha = 0.9f))
                 }
             }
         }
@@ -306,7 +309,7 @@ private fun BuffetCard(title: String, body: String, cta: String, gold: Boolean, 
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(cta, style = MaterialTheme.typography.labelLarge, color = if (gold) MaterialTheme.colorScheme.onSurface else Saffron)
+            Text(cta, style = MaterialTheme.typography.labelLarge, color = if (gold) MaterialTheme.colorScheme.onSurface else saffronText())
         }
     }
 }

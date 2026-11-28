@@ -3,19 +3,22 @@
   --bf-font-display: "Baloo 2", "Inter", system-ui, sans-serif;
   --bf-font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --bf-bg: #FFF8F1;
+  --bf-bg: #FFF8EF;
   --bf-surface: #FFFFFF;
-  --bf-surface-2: #FDF1E6;
-  --bf-text: #1E1B2E;
-  --bf-text-muted: #6B6680;
-  --bf-border: #EFE3D6;
+  --bf-surface-2: #FFEFE0;
+  --bf-text: #36052E;
+  --bf-text-muted: #6E5468;
+  --bf-border: #F3E3D3;
   --bf-shadow: 0 1px 2px rgba(30, 27, 46, .06), 0 8px 24px rgba(30, 27, 46, .08);
   --bf-shadow-lg: 0 2px 6px rgba(30, 27, 46, .08), 0 20px 48px rgba(30, 27, 46, .14);
 
-  --bf-primary: #FF6B1A;        /* saffron — the "tadka" */
-  --bf-primary-strong: #E85A0C;
-  --bf-primary-soft: #FFE6D5;
-  --bf-on-primary: #FFFFFF;
+  --bf-primary: #FF9200;        /* brand saffron (Brand Kit v1) */
+  --bf-primary-strong: #E07D00;
+  --bf-primary-ink: #B35A00;    /* saffron for text on light backgrounds */
+  --bf-coral: #FF657A;
+  --bf-aubergine: #36052E;
+  --bf-primary-soft: #FFE9CC;
+  --bf-on-primary: #36052E;
   --bf-gold: #F5B301;           /* premium */
   --bf-success: #16A34A;
   --bf-success-soft: #DCFCE7;
@@ -48,15 +51,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bf-bg: #14121F;
-    --bf-surface: #1E1B2E;
-    --bf-surface-2: #272339;
-    --bf-text: #F4F1FA;
-    --bf-text-muted: #A7A1BC;
-    --bf-border: #332E48;
+    --bf-bg: #1A0B18;
+    --bf-surface: #26121F;
+    --bf-surface-2: #2E1529;
+    --bf-text: #FFEFF6;
+    --bf-text-muted: #C9AFC2;
+    --bf-border: #3B1F36;
     --bf-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
     --bf-shadow-lg: 0 2px 6px rgba(0, 0, 0, .4), 0 20px 48px rgba(0, 0, 0, .5);
-    --bf-primary-soft: #3A2416;
+    --bf-primary-soft: #3D2410;
+    --bf-primary-ink: #FFA42E;
     --bf-success-soft: #12301F;
     --bf-danger-soft: #3A1622;
     --bf-focus-soft: #0F302F;
@@ -68,15 +72,16 @@
   }
 }
 :root[data-theme="dark"] {
-  --bf-bg: #14121F;
-  --bf-surface: #1E1B2E;
-  --bf-surface-2: #272339;
-  --bf-text: #F4F1FA;
-  --bf-text-muted: #A7A1BC;
-  --bf-border: #332E48;
+  --bf-bg: #1A0B18;
+  --bf-surface: #26121F;
+  --bf-surface-2: #2E1529;
+  --bf-text: #FFEFF6;
+  --bf-text-muted: #C9AFC2;
+  --bf-border: #3B1F36;
   --bf-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
   --bf-shadow-lg: 0 2px 6px rgba(0, 0, 0, .4), 0 20px 48px rgba(0, 0, 0, .5);
-  --bf-primary-soft: #3A2416;
+  --bf-primary-soft: #3D2410;
+  --bf-primary-ink: #FFA42E;
   --bf-success-soft: #12301F;
   --bf-danger-soft: #3A1622;
   --bf-focus-soft: #0F302F;
