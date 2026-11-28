@@ -71,10 +71,11 @@ applyTheme();
 function shell(active, content) {
   const links = [['home', '#/home', 'Home'], ['games', '#/games', 'Games'], ['stats', '#/stats', 'Stats'], ['mind', '#/mind', 'Mind Kitchen'], ['user', '#/profile', 'Profile']];
   const u = state.user;
+  const navLinks = links.slice(0, 4).concat(u.admin ? [['admin', '#/admin', 'Admin']] : []);
   return el('div', { class: 'shell' },
     el('header', { class: 'topbar' }, el('div', { class: 'topbar-in' },
       brandLogo('#/home'),
-      el('nav', { class: 'nav' }, links.slice(0, 4).map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, label))),
+      el('nav', { class: 'nav' }, navLinks.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, label))),
       el('div', { class: 'top-right' },
         el('span', { class: 'pill', title: 'Day streak' }, '🔥 ', String(u.streak)),
         u.premium ? el('a', { class: 'pill gold hide-sm', href: '#/premium' }, '👑 Premium') : el('a', { class: 'btn gold small hide-sm', href: '#/premium' }, 'Go Premium'),
@@ -426,6 +427,7 @@ async function viewHome() {
   app.replaceChildren(shell('home', loading()));
   const [daily, stats, games] = await Promise.all([api('/daily'), api('/stats'), api('/games')]);
   const u = state.user;
+  if (!u) return;   // logged out (e.g. expired token) while loading
   const mind = games.filter((g) => g.category === 'MIND');
   const allDone = daily.done >= daily.total;
   const content = el('div', {},
@@ -609,9 +611,18 @@ function viewProfile() {
         el('div', {}, el('b', {}, 'Sound effects')),
         el('span', { class: 'switch' }, el('input', { type: 'checkbox', checked: !muted, onchange: (e) => { try { localStorage.setItem('bf_muted', e.target.checked ? '0' : '1'); } catch (_) { /* ignore */ } } }), el('span', {}))),
       el('div', { class: 'switch-row' }, el('span', { style: { fontSize: '26px' } }, '🌓'), el('div', {}, el('b', {}, 'Theme')), themeSel),
+      u.admin ? el('a', { class: 'btn ghost', href: '#/admin' }, '🛠️ Admin panel') : null,
       el('button', { class: 'btn ghost', onclick: logout }, 'Log out'),
       el('div', { class: 'mind-note' }, WELLBEING)))));
   goalsBox.append(goalPicker({ submitLabel: 'Save goals', onDone: () => { toast('Goals saved. Tomorrow’s thali will follow them.'); viewProfile(); } }));
+}
+
+async function viewAdmin() {
+  if (!state.user.admin) return go('#/home');
+  const holder = el('div', {});
+  app.replaceChildren(shell('admin', holder));
+  const { renderAdmin } = await import('./admin.js');
+  await renderAdmin(holder, parseHash().query.get('tab'), go);
 }
 
 function logout() { setToken(null); state.user = null; go('#/'); }
@@ -619,7 +630,7 @@ window.addEventListener('bf:logout', () => { state.user = null; go('#/login'); }
 
 // ---------- router ----------
 const PUBLIC = { '/': viewLanding, '/login': () => authView('login'), '/register': () => authView('register') };
-const PRIVATE = { '/home': viewHome, '/games': viewGames, '/stats': viewStats, '/mind': viewMind, '/premium': viewPremium, '/profile': viewProfile, '/welcome': viewWelcome };
+const PRIVATE = { '/home': viewHome, '/games': viewGames, '/stats': viewStats, '/mind': viewMind, '/premium': viewPremium, '/profile': viewProfile, '/welcome': viewWelcome, '/admin': viewAdmin };
 
 async function route() {
   const { path } = parseHash();

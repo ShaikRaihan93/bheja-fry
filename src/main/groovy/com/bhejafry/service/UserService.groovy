@@ -18,12 +18,25 @@ class UserService {
     private final JwtService jwt
     private final StatsService stats
 
-    UserService(UserRepository users, PasswordEncoder encoder, JwtService jwt, StatsService stats) {
+    private final com.bhejafry.config.AppProperties props
+
+    UserService(UserRepository users, PasswordEncoder encoder, JwtService jwt, StatsService stats, com.bhejafry.config.AppProperties props) {
         this.users = users
         this.encoder = encoder
         this.jwt = jwt
         this.stats = stats
+        this.props = props
     }
+
+    /** Every sign-in path ends here: stamp last login, then issue the JWT. */
+    private String issueFor(User u) {
+        u.lastLoginAt = java.time.Instant.now()
+        u.lastSeenAt = u.lastLoginAt
+        users.save(u)
+        jwt.issue(u)
+    }
+
+    boolean isAdmin(User u) { u.role == 'ADMIN' || (u.email && u.email.toLowerCase() in props.admin.emailSet()) }
 
     User get(Long id) { users.findById(id).orElseThrow { ApiException.unauthorized('Please log in again.') } }
 
@@ -34,7 +47,7 @@ class UserService {
             throw new ApiException(HttpStatus.CONFLICT, 'EMAIL_TAKEN', 'An account with this email already exists.')
         }
         User u = users.save(new User(name: name.trim(), email: normalised, passwordHash: encoder.encode(password)))
-        [token: jwt.issue(u), user: view(u)]
+        [token: issueFor(u), user: view(u)]
     }
 
     Map login(String email, String password) {
@@ -43,7 +56,7 @@ class UserService {
         if (u == null || !u.passwordHash || !encoder.matches(password, u.passwordHash)) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, 'BAD_CREDENTIALS', 'Email or password is incorrect.')
         }
-        [token: jwt.issue(u), user: view(u)]
+        [token: issueFor(u), user: view(u)]
     }
 
     /** Sign in (or sign up) with a verified Google identity. Links to an existing account with the same verified email. */
@@ -65,7 +78,7 @@ class UserService {
             }
             u = users.save(u)
         }
-        [token: jwt.issue(u), user: view(u), created: created]
+        [token: issueFor(u), user: view(u), created: created]
     }
 
     /** Sign in (or sign up) with a phone number that OtpService has just verified. */
@@ -78,7 +91,7 @@ class UserService {
             u = users.save(new User(name: name.trim().take(80), phone: phone))
             created = true
         }
-        [token: jwt.issue(u), user: view(u), created: created]
+        [token: issueFor(u), user: view(u), created: created]
     }
 
     boolean phoneExists(String phone) { users.findByPhone(phone).present }
@@ -109,7 +122,7 @@ class UserService {
             id: u.id, name: u.name, email: u.email, phone: u.phone, authMethods: u.authMethods(),
             premium: u.premium, premiumUntil: u.premiumUntil?.toString(),
             streak: s.streak, bestStreak: s.bestStreak, bhejaScore: s.bhejaScore,
-            goals: u.goalList(), adhdMode: u.adhdMode, onboarded: u.goals != null,
+            goals: u.goalList(), adhdMode: u.adhdMode, onboarded: u.goals != null, admin: isAdmin(u),
         ]
     }
 }

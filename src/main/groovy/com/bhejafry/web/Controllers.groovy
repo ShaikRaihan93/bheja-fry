@@ -223,3 +223,29 @@ class SyncController {
     @PostMapping('/plays')
     Map plays(@RequestBody Map body) { play.sync(CurrentUser.id(), body.plays instanceof List ? body.plays as List<Map> : []) }
 }
+
+/** Admin panel API: every call re-checks that the caller is an admin (403 ADMIN_ONLY otherwise). */
+@RestController
+@RequestMapping('/api/admin')
+class AdminController {
+    private final AdminService admin
+
+    AdminController(AdminService admin) { this.admin = admin }
+
+    @GetMapping('/overview')
+    Map overview() { admin.requireAdmin(CurrentUser.id()); admin.overview() }
+
+    @GetMapping('/users')
+    Map users(@RequestParam(required = false) String q, @RequestParam(defaultValue = 'created') String sort,
+              @RequestParam(defaultValue = 'desc') String dir, @RequestParam(defaultValue = '0') int page,
+              @RequestParam(defaultValue = '25') int size) {
+        admin.requireAdmin(CurrentUser.id())
+        admin.listUsers(q, sort, dir, page, size)
+    }
+
+    @GetMapping('/users/{id}')
+    Map user(@PathVariable Long id) { admin.requireAdmin(CurrentUser.id()); admin.userDetail(id) }
+
+    @GetMapping('/analytics')
+    Map analytics(@RequestParam(defaultValue = '30') int days) { admin.requireAdmin(CurrentUser.id()); admin.analytics(days) }
+}

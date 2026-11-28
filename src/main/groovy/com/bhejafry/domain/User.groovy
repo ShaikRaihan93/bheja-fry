@@ -40,6 +40,17 @@ class User {
     @Column(name = 'stripe_customer_id')
     String stripeCustomerId
 
+    /** USER or ADMIN (ADMIN_EMAILS also grants admin; see AdminService). */
+    @Column(nullable = false)
+    String role = 'USER'
+
+    @Column(name = 'last_login_at')
+    Instant lastLoginAt
+
+    /** Last authenticated request, written at most every few minutes (ActivityTracker). */
+    @Column(name = 'last_seen_at')
+    Instant lastSeenAt
+
     @Column(name = 'created_at', nullable = false)
     Instant createdAt = Instant.now()
 

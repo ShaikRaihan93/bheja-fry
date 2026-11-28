@@ -31,9 +31,9 @@ def req(method, path, body=None, token=None, raw=False, headers=None):
     r = urllib.request.Request(url, data=data, method=method, headers=h)
     try:
         with urllib.request.urlopen(r, timeout=20) as res:
-            status, text, hdrs = res.status, res.read().decode(), dict(res.headers)
+            status, text, hdrs = res.status, res.read().decode("utf-8", "replace"), dict(res.headers)
     except urllib.error.HTTPError as e:
-        status, text, hdrs = e.code, e.read().decode(), dict(e.headers)
+        status, text, hdrs = e.code, e.read().decode("utf-8", "replace"), dict(e.headers)
     if raw:
         return status, text, hdrs
     try:
@@ -74,7 +74,7 @@ def finish(token, sid, score, acc, ms=60000, stats=None):
 section("Health and static pages")
 s, b = req("GET", "/actuator/health")
 check("health UP", s == 200 and b.get("status") == "UP", str(b))
-for page in ["/", "/play.html", "/css/tokens.css", "/css/app.css", "/css/play.css", "/js/app.js", "/js/play.js", "/js/game-kit.js", "/img/logo.svg"]:
+for page in ["/", "/play.html", "/css/tokens.css", "/css/app.css", "/css/play.css", "/js/app.js", "/js/play.js", "/js/game-kit.js", "/brand/logo-horizontal.png", "/brand/site.webmanifest", "/fonts/inter-latin-4.woff2"]:
     s, _, h = req("GET", page, raw=True)
     check(f"static {page}", s == 200, str(s))
 s, _, h = req("GET", "/", raw=True)
@@ -396,6 +396,16 @@ s, me = req("PATCH", "/api/me", {"name": "Renamed QA"}, tP)
 check("PATCH /api/me renames", s == 200 and me["name"] == "Renamed QA")
 s, b = req("PATCH", "/api/me", {"name": "   "}, tP)
 check("blank names rejected", s == 400)
+
+# ---------------------------------------------------------------- admin
+section("Admin API")
+for path in ["/api/admin/overview", "/api/admin/users", "/api/admin/analytics", "/api/admin/users/1"]:
+    s, b = req("GET", path)
+    check(f"{path} needs a token", s == 401, f"{s}")
+    s, b = req("GET", path, token=tA)
+    check(f"{path} is admins-only (403 for a normal user)", s == 403 and b.get("error") == "ADMIN_ONLY", f"{s} {b}")
+s, me = req("GET", "/api/me", token=tA)
+check("normal users are not admin", me.get("admin") is False)
 
 # ---------------------------------------------------------------- summary
 total = passed + len(failed)

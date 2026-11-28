@@ -46,6 +46,8 @@ bhejafry:
     secret: ${JWT_SECRET:}
     ttl-days: 30
   free-games-per-day: 3
+  admin:
+    emails: ${ADMIN_EMAILS:}
   auth:
     # Web client id first; see docs/AUTH_SSO.md
     google-client-ids: ${GOOGLE_CLIENT_IDS:}

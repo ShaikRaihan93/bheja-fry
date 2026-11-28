@@ -12,8 +12,9 @@ import org.springframework.web.filter.OncePerRequestFilter
 @Component
 class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtService jwt
+    private final ActivityTracker activity
 
-    JwtAuthFilter(JwtService jwt) { this.jwt = jwt }
+    JwtAuthFilter(JwtService jwt, ActivityTracker activity) { this.jwt = jwt; this.activity = activity }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) {
@@ -23,6 +24,7 @@ class JwtAuthFilter extends OncePerRequestFilter {
             if (userId != null) {
                 def auth = new UsernamePasswordAuthenticationToken(userId, null, [new SimpleGrantedAuthority('ROLE_USER')])
                 SecurityContextHolder.context.authentication = auth
+                activity.seen(userId)
             }
         }
         chain.doFilter(req, res)

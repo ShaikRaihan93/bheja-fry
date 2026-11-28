@@ -12,6 +12,13 @@ class AppProperties {
     Jwt jwt = new Jwt()
     Billing billing = new Billing()
     Auth auth = new Auth()
+    Admin admin = new Admin()
+
+    static class Admin {
+        /** Comma-separated emails that are always admins. */
+        String emails = ''
+        Set<String> emailSet() { emails ? emails.split(',')*.trim()*.toLowerCase().findAll().toSet() : [] as Set }
+    }
 
     static class Auth {
         /** Comma-separated OAuth client ids accepted as the Google ID token audience; the first is the Web client id. */

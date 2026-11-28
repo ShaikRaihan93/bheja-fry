@@ -21,6 +21,16 @@
 - **ADHD-friendly Focus mode:** picks weighted toward attention, working memory and executive games, with short sprints and instant feedback.
 - **Bheja Score (0–1000):** the mean of your best 3 of the last 10 plays per game, averaged per category. Tiers: Kaccha → Tadka → Crispy → Masaledar → Bheja Master.
 
+## Admin panel
+
+Open **Admin** in the top bar (or Profile → Admin panel on phones) at `#/admin`. Visible only to admins: anyone whose email is in `ADMIN_EMAILS`, or users with `role = 'ADMIN'`. The API (`/api/admin/**`) enforces it too (403 `ADMIN_ONLY`).
+
+- **Users:** search by name, email or phone; sort by newest, last login, last active, most games or name. Shows sign-in methods, joined, last login, last active, games and plan. Click a user for details: score, streak, game progress, recent plays, subscriptions.
+- **Stats:** registered and new users, daily/weekly/monthly active, players, premium and conversion, games played, plays per player, sign-in methods, goals, ADHD mode.
+- **Analysis (7/30/90 days):** sign-ups, daily players and games per day; funnel (registered → goals → first game → came back → premium); day-1 and day-7 retention; plays by hour; per-game popularity, score, accuracy, level and time.
+
+Last login is recorded on every sign-in (email, Google, phone), and last active at most every 5 minutes on any signed-in request. Both were added on 28 Nov 2026, so older accounts show "never" until they sign in again.
+
 ## Tech stack
 
 | Layer | Tech |
