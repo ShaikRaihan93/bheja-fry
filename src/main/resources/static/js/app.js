@@ -2,6 +2,7 @@
 import { api, getToken, setToken } from './api.js';
 import { el, dropdown } from './game-kit.js';
 import { ring, radar, lineChart } from './charts.js';
+import { CARDS } from './wellbeing-cards.js';
 
 const app = document.getElementById('app');
 const state = { user: null, billing: null };
@@ -287,6 +288,59 @@ function phoneFlow(back) {
     el('button', { class: 'link-btn', type: 'button', style: { marginTop: '16px' }, onclick: () => { clearInterval(timer); back(); } }, '← Other ways to sign in'));
 }
 
+// ---------- sign-in hero: animated background + rotating quote / fact / tip ----------
+let heroTimer = 0;
+function wellbeingCard() {
+  let i = Math.floor(Math.random() * CARDS.length);
+  const body = el('div', { class: 'wb-body', 'aria-live': 'polite' });
+  const dots = el('div', { class: 'wb-dots', role: 'tablist', 'aria-label': 'More cards' });
+  const KIND = { quote: '💬 Food for thought', fact: '📊 Did you know?', tip: '🌿 Bheja tip' };
+  const render = () => {
+    const c = CARDS[i];
+    body.classList.remove('in'); void body.offsetWidth;
+    body.replaceChildren(...[
+      el('div', { class: 'wb-kind' }, KIND[c.kind]),
+      c.big ? el('div', { class: 'wb-big' }, c.big) : null,
+      el('p', { class: 'wb-text' + (c.kind === 'quote' ? ' quote' : '') }, c.kind === 'quote' ? `\u201C${c.text}\u201D` : c.text),
+      c.by ? el('div', { class: 'wb-by' }, (c.kind === 'fact' ? 'Source: ' : '\u2014 ') + c.by) : null,
+    ].filter(Boolean));   // replaceChildren would print a literal "null" for empty slots
+    body.classList.add('in');
+    dots.replaceChildren(...[-1, 0, 1].map((d) => el('span', { class: 'wb-dot' + (d === 0 ? ' on' : '') })));
+  };
+  const next = (step = 1) => { i = (i + step + CARDS.length) % CARDS.length; render(); };
+  const card = el('div', { class: 'wb-card' }, body,
+    el('div', { class: 'wb-nav' },
+      el('button', { class: 'wb-btn', type: 'button', 'aria-label': 'Previous card', onclick: () => next(-1) }, '‹'),
+      dots,
+      el('button', { class: 'wb-btn', type: 'button', 'aria-label': 'Next card', onclick: () => next(1) }, '›')));
+  let paused = false;
+  card.addEventListener('pointerenter', () => { paused = true; });
+  card.addEventListener('pointerleave', () => { paused = false; });
+  clearInterval(heroTimer);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) heroTimer = setInterval(() => { if (!paused && document.visibilityState === 'visible') next(1); }, 9000);
+  render();
+  return card;
+}
+
+function authBackdrop() {
+  const tiles = ['🎯', '🧠', '➗', '📖', '🧩', '🌿', '🔥', '⚡'];
+  return el('div', { class: 'auth-bg', 'aria-hidden': 'true' },
+    el('span', { class: 'blob b1' }), el('span', { class: 'blob b2' }), el('span', { class: 'blob b3' }), el('span', { class: 'blob b4' }),
+    tiles.map((t, k) => el('span', { class: `float-tile ft${k}` }, t)));
+}
+
+function authHero() {
+  return el('aside', { class: 'auth-hero' },
+    el('a', { class: 'brand hero-brand', href: '#/' }, el('img', { src: '/img/logo.svg', alt: '' }), el('span', {}, 'Bheja ', el('b', {}, 'Fry'))),
+    el('h1', { class: 'hero-title' }, 'Fry your bheja,', el('br'), el('em', {}, 'the healthy way.')),
+    el('p', { class: 'hero-sub' }, 'Five minutes of brain games a day, plus calm tools for the days your bheja is already fried.'),
+    wellbeingCard(),
+    el('div', { class: 'hero-stats' },
+      el('div', {}, el('b', {}, '30'), el('span', {}, 'brain games')),
+      el('div', {}, el('b', {}, '6'), el('span', {}, 'skills on your map')),
+      el('div', {}, el('b', {}, '3'), el('span', {}, 'free games daily'))));
+}
+
 function authView(mode) {
   const isReg = mode === 'register';
   const err = el('div', { class: 'form-error', hidden: true });
@@ -318,8 +372,8 @@ function authView(mode) {
     mountGoogleButton(googleSlot, err);
   };
   showMain();
-  app.replaceChildren(el('div', { class: 'auth-wrap' }, el('div', { class: 'card auth-card' },
-    el('a', { class: 'brand', href: '#/' }, el('img', { src: '/img/logo.svg', alt: '' }), el('span', {}, 'Bheja ', el('b', {}, 'Fry'))),
+  app.replaceChildren(el('div', { class: 'auth-wrap auth-split' }, authBackdrop(), authHero(), el('div', { class: 'card auth-card' },
+    el('a', { class: 'brand card-brand', href: '#/' }, el('img', { src: '/img/logo.svg', alt: '' }), el('span', {}, 'Bheja ', el('b', {}, 'Fry'))),
     el('h2', { style: { margin: '8px 0 4px' } }, isReg ? 'Start frying (healthily)' : 'Welcome back!'),
     el('p', { class: 'muted', style: { margin: '0 0 20px' } }, isReg ? '3 free games every day. No card needed.' : 'Your bheja missed you.'),
     body)));
@@ -563,6 +617,7 @@ const PRIVATE = { '/home': viewHome, '/games': viewGames, '/stats': viewStats, '
 async function route() {
   const { path } = parseHash();
   window.scrollTo(0, 0);
+  clearInterval(heroTimer);
   try {
     if (getToken() && !state.user) state.user = await api('/me').catch(() => null);
     if (state.user) {

@@ -35,14 +35,26 @@ class GoogleTokenVerifier {
     GoogleIdentity verify(String idToken) {
         try {
             GoogleIdToken token = delegate().verify(idToken)
-            if (token == null) return null
-            def p = token.payload
-            new GoogleIdentity(sub: p.subject, email: p.email, emailVerified: Boolean.TRUE == p.emailVerified,
-                name: (p.get('name') ?: p.get('given_name') ?: '') as String)
+            if (token == null) {
+                // explain which check failed (no secrets: just issuer, audience, timing)
+                def parsed = GoogleIdToken.parse(GsonFactory.getDefaultInstance(), idToken)
+                GoogleIdToken.Payload p = parsed.getPayload()
+                log.info('Google token failed verification: iss={} aud={} expected={} exp={} now={} signatureOk={}',
+                    p.getIssuer(), p.getAudience(), props.auth.googleClientIdList(), p.getExpirationTimeSeconds(), (long) (System.currentTimeMillis() / 1000),
+                    delegate().verifySignature(parsed))
+                return null
+            }
+            // Payload is a Map (GenericJson): Groovy's `p.subject` would read a "subject" key, so call the getters explicitly
+            fromPayload(token.getPayload())
         } catch (Exception e) {
-            log.info('Google token rejected: {}', e.message)
+            log.warn('Google token rejected: {}', e.toString(), e)
             null
         }
+    }
+
+    static GoogleIdentity fromPayload(GoogleIdToken.Payload p) {
+        new GoogleIdentity(sub: p.getSubject(), email: p.getEmail(), emailVerified: Boolean.TRUE == p.getEmailVerified(),
+            name: (p.get('name') ?: p.get('given_name') ?: '') as String)
     }
 
     private GoogleIdTokenVerifier delegate() {
