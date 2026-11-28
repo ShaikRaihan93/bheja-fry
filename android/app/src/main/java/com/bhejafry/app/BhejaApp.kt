@@ -12,6 +12,7 @@ class BhejaApp : Application() {
         // Debug builds only: lets chrome://inspect attach to the game WebView for QA.
         if (BuildConfig.DEBUG) android.webkit.WebView.setWebContentsDebuggingEnabled(true)
         container = AppContainer(this)
+        container.reminders.schedule()
     }
 }
 

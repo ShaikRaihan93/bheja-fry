@@ -39,6 +39,25 @@ MIND games (Mind Kitchen) are always unlocked, never part of the daily picks, un
 - `categories` has the 5 scored categories (score 0 if unplayed). `skills` always has all 6 skills and is drawn as the 6-axis skill radar ("Bheja Map").
 - `insights` = 1–3 short coach-style sentences, e.g. "Your Math is up 12% this week" or "Language is your strongest skill".
 
+`streakFreeze` (also on `/me`): `{ usedThisWeek, frozenDays: ["YYYY-MM-DD"], atRisk }`. Inside a streak, one missed day per Mon–Sun week is forgiven. `atRisk` means nothing has been played today and this week's freeze is already used.
+
+`GET /stats/weekly?weeksAgo=0` → `{ from, to, weeksAgo, inProgress, plays, minutes, prevMinutes, prevPlays, daysTrained, days: [{ date, plays, frozen }] ×7, bhejaScore: { before, after, change, tier }, skills: [{ skill, label, before, after, change, isNew }], topSkill, newSkills, bestGame: { id, name, category, score, level, rating } | null, newBests, categories: [{ category, plays }], streak, bestStreak, headline }`. `weeksAgo = 0` is the week ending on the latest Sunday (today, on a Sunday); `-1` is this week so far; the maximum is 12.
+
+## Reminders
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/me/reminders` | — | `{ daily, time: "HH:mm", streak, weekly, quietStart: "HH:mm", quietEnd: "HH:mm" }` (defaults: true, 09:00, true, true, 22:00, 08:00) |
+| PUT | `/me/reminders` | any subset of those fields (booleans and `HH:mm` strictly checked, else 400) | `user` (includes `reminders`) |
+
+## Admin (admin only; anyone else gets 403 `ADMIN_ONLY`)
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/admin/users/{id}/premium` | `{ days: 7|30|90|365 }` | user detail |
+| DELETE | `/admin/users/{id}/premium` | — | user detail, or 409 `NO_GRANT` |
+| POST | `/admin/users/{id}/disabled` | `{ disabled: bool, reason? }` | user detail. A disabled user's requests get 403 `ACCOUNT_DISABLED` |
+| GET | `/admin/users.csv?q=` | — | CSV download |
+| GET | `/admin/actions?page=&size=` | — | `{ total, page, size, actions: [{ adminName, targetName, action, details, createdAt }] }` |
+
 ## Billing
 | Method | Path | Body | Returns |
 |---|---|---|---|

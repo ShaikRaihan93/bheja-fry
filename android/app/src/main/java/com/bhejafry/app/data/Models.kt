@@ -19,8 +19,79 @@ data class User(
     val bhejaScore: Int = 0,
     val goals: List<String> = emptyList(),
     val adhdMode: Boolean = false,
+    val streakFreeze: StreakFreeze = StreakFreeze(),
+    val reminders: Reminders = Reminders(),
     // Older backends may not send this; treat a missing flag as "already onboarded".
     val onboarded: Boolean = true,
+)
+
+/** One missed day per Mon–Sun week doesn't break the streak. */
+@Serializable
+data class StreakFreeze(
+    val usedThisWeek: Boolean = false,
+    val frozenDays: List<String> = emptyList(),
+    val atRisk: Boolean = false,
+    val playedToday: Boolean = false,
+)
+
+/** Reminder settings, stored on the server; the app schedules local notifications from them. Times are HH:mm. */
+@Serializable
+data class Reminders(
+    val daily: Boolean = true,
+    val time: String = "09:00",
+    val streak: Boolean = true,
+    val weekly: Boolean = true,
+    val quietStart: String = "22:00",
+    val quietEnd: String = "08:00",
+)
+
+/** Partial update: null fields are left out of the JSON (explicitNulls = false). */
+@Serializable
+data class RemindersUpdate(
+    val daily: Boolean? = null,
+    val time: String? = null,
+    val streak: Boolean? = null,
+    val weekly: Boolean? = null,
+    val quietStart: String? = null,
+    val quietEnd: String? = null,
+)
+
+@Serializable
+data class WeekDay(val date: String, val plays: Int = 0, val frozen: Boolean = false)
+
+@Serializable
+data class WeekScore(val before: Int = 0, val after: Int = 0, val change: Int = 0, val tier: String? = null)
+
+@Serializable
+data class WeekSkill(val skill: String, val label: String = "", val before: Int = 0, val after: Int = 0, val change: Int = 0, val isNew: Boolean = false)
+
+@Serializable
+data class WeekBestGame(val id: String, val name: String = "", val category: String = "", val score: Int = 0, val level: Int = 1)
+
+@Serializable
+data class WeekCategory(val category: String, val plays: Int = 0)
+
+@Serializable
+data class WeeklyReport(
+    val from: String = "",
+    val to: String = "",
+    val weeksAgo: Int = 0,
+    val inProgress: Boolean = false,
+    val plays: Int = 0,
+    val minutes: Int = 0,
+    val prevMinutes: Int = 0,
+    val daysTrained: Int = 0,
+    val days: List<WeekDay> = emptyList(),
+    val bhejaScore: WeekScore = WeekScore(),
+    val skills: List<WeekSkill> = emptyList(),
+    val topSkill: WeekSkill? = null,
+    val newSkills: Int = 0,
+    val bestGame: WeekBestGame? = null,
+    val newBests: Int = 0,
+    val categories: List<WeekCategory> = emptyList(),
+    val streak: Int = 0,
+    val bestStreak: Int = 0,
+    val headline: String = "",
 )
 
 @Serializable
@@ -117,6 +188,7 @@ data class Stats(
     val tier: String? = null,
     val streak: Int = 0,
     val bestStreak: Int = 0,
+    val streakFreeze: StreakFreeze = StreakFreeze(),
     val totalPlays: Int = 0,
     val categories: List<CategoryScore> = emptyList(),
     val skills: List<SkillScore> = emptyList(),

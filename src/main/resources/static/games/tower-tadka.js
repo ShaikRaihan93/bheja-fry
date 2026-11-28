@@ -77,7 +77,7 @@ const CSS = `
 .tt-board.fade { opacity: 0; transform: scale(.96); }
 .tt-zone { position: absolute; top: 0; height: 100%; width: 33.333%; border: 0; padding: 0; background: transparent; cursor: pointer;
   border-radius: var(--bf-radius); touch-action: manipulation; transition: background .15s; }
-.tt-zone.sel { background: var(--bf-accent-soft); }
+.tt-zone.sel { background: color-mix(in srgb, var(--bf-accent, var(--bf-primary)) 12%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bf-accent, var(--bf-primary)) 35%, transparent); }
 .tt-zone:focus-visible { outline: 3px solid var(--bf-accent); outline-offset: -3px; }
 .tt-rod { position: absolute; width: 3.2%; margin-left: -1.6%; border-radius: 99px 99px 0 0; background: var(--bf-border); pointer-events: none; }
 .tt-base { position: absolute; left: 3%; right: 3%; top: ${(4 / ROWS) * 100}%; height: 6%; border-radius: 99px; background: var(--bf-border); pointer-events: none; }
@@ -122,17 +122,18 @@ export default {
       html: `<svg viewBox="0 0 24 24">${GARNISH[id]}</svg>` });
     function makeBoard(withZones) {
       const board = el('div', { class: 'tt-board' });
+      // tap zones go first so the "selected" highlight is drawn behind the rods, labels and laddoos
+      const zones = withZones ? [0, 1, 2].map((p) => {
+        const z = el('button', { class: 'tt-zone', type: 'button', 'aria-label': `Peg ${p + 1}`, style: { left: `${p * 33.333}%` },
+          onpointerdown: (e) => { e.preventDefault(); tapPeg(p); } });
+        board.append(z); return z;
+      }) : [];
       for (let p = 0; p < 3; p++) {
         const top = ((4 - CAP[p] - 0.2) / ROWS) * 100;
         board.append(el('div', { class: 'tt-rod', style: { left: `${PEG_X[p] * 100}%`, top: `${top}%`, height: `${(4 / ROWS) * 100 - top}%` } }));
         board.append(el('div', { class: 'tt-cap', style: { left: `${PEG_X[p] * 100}%` } }, `holds ${CAP[p]}`));
       }
       board.append(el('div', { class: 'tt-base' }));
-      const zones = withZones ? [0, 1, 2].map((p) => {
-        const z = el('button', { class: 'tt-zone', type: 'button', 'aria-label': `Peg ${p + 1}`, style: { left: `${p * 33.333}%` },
-          onpointerdown: (e) => { e.preventDefault(); tapPeg(p); } });
-        board.append(z); return z;
-      }) : [];
       const balls = [0, 1, 2].map((id) => { const b = makeBall(id); board.append(b); return b; });
       return { board, zones, balls };
     }

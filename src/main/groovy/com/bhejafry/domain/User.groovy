@@ -51,6 +51,33 @@ class User {
     @Column(name = 'last_seen_at')
     Instant lastSeenAt
 
+    /** Disabled by an admin: can't sign in, and existing tokens stop working. */
+    @Column(nullable = false)
+    boolean disabled = false
+
+    @Column(name = 'disabled_reason')
+    String disabledReason
+
+    // Reminder preferences. The Android app schedules local notifications from these (web has no background push).
+    @Column(name = 'reminder_daily', nullable = false)
+    boolean reminderDaily = true
+
+    /** HH:mm, app zone. */
+    @Column(name = 'reminder_time', nullable = false)
+    String reminderTime = '09:00'
+
+    @Column(name = 'reminder_streak', nullable = false)
+    boolean reminderStreak = true
+
+    @Column(name = 'reminder_weekly', nullable = false)
+    boolean reminderWeekly = true
+
+    @Column(name = 'quiet_start', nullable = false)
+    String quietStart = '22:00'
+
+    @Column(name = 'quiet_end', nullable = false)
+    String quietEnd = '08:00'
+
     @Column(name = 'created_at', nullable = false)
     Instant createdAt = Instant.now()
 

@@ -4,11 +4,16 @@ import com.bhejafry.catalog.Category
 import com.bhejafry.catalog.GameCatalog
 import com.bhejafry.config.AppProperties
 import com.bhejafry.domain.GameProgressRepository
+import com.bhejafry.domain.Subscription
+import com.bhejafry.domain.SubscriptionRepository
 import com.bhejafry.domain.User
+import com.bhejafry.domain.UserRepository
+import com.bhejafry.security.DisabledUsers
 import com.bhejafry.web.ApiException
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 
 import java.sql.Timestamp
 import java.time.Duration
@@ -30,11 +35,17 @@ class AdminService {
     private final GameCatalog catalog
     private final GameProgressRepository progressRepo
     private final AppProperties props
+    private final UserRepository userRepo
+    private final SubscriptionRepository subs
+    private final BillingService billing
+    private final DisabledUsers disabledUsers
 
     AdminService(JdbcTemplate jdbc, UserService users, StatsService stats, GameCatalog catalog,
-                 GameProgressRepository progressRepo, AppProperties props) {
+                 GameProgressRepository progressRepo, AppProperties props, UserRepository userRepo,
+                 SubscriptionRepository subs, BillingService billing, DisabledUsers disabledUsers) {
         this.jdbc = jdbc; this.users = users; this.stats = stats; this.catalog = catalog
-        this.progressRepo = progressRepo; this.props = props
+        this.progressRepo = progressRepo; this.props = props; this.userRepo = userRepo
+        this.subs = subs; this.billing = billing; this.disabledUsers = disabledUsers
     }
 
     User requireAdmin(Long userId) {
@@ -113,7 +124,7 @@ class AdminService {
         }
         long total = count("SELECT COUNT(*) FROM users u ${where}".toString(), *args)
         String sql = """
-            SELECT u.id, u.name, u.email, u.phone, u.role, u.goals, u.adhd_mode, u.created_at, u.last_login_at, u.last_seen_at, u.premium_until,
+            SELECT u.id, u.name, u.email, u.phone, u.role, u.goals, u.adhd_mode, u.disabled, u.created_at, u.last_login_at, u.last_seen_at, u.premium_until,
                    CASE WHEN u.password_hash IS NULL THEN 0 ELSE 1 END AS has_password,
                    CASE WHEN u.google_sub IS NULL THEN 0 ELSE 1 END AS has_google,
                    (SELECT COUNT(*) FROM play_sessions s WHERE s.user_id = u.id AND s.finished_at IS NOT NULL) AS plays,
@@ -133,7 +144,7 @@ class AdminService {
                 createdAt: inst(r.created_at)?.toString(), lastLoginAt: inst(r.last_login_at)?.toString(),
                 lastSeenAt: inst(r.last_seen_at)?.toString(), lastPlayedAt: inst(r.last_played)?.toString(),
                 premium: premiumUntil?.isAfter(now) ?: false, premiumUntil: premiumUntil?.toString(),
-                plays: (r.plays ?: 0) as long,
+                plays: (r.plays ?: 0) as long, disabled: truthy(r.disabled),
             ]
         }
         [total: total, page: page, size: lim, sort: s, dir: order.toLowerCase(), users: rows]
@@ -156,7 +167,8 @@ class AdminService {
             [provider: r.provider, plan: r.plan, status: r.status, currentPeriodEnd: inst(r.current_period_end)?.toString(), createdAt: inst(r.created_at)?.toString()]
         }
         [
-            user: users.view(u) + [createdAt: u.createdAt?.toString(), lastLoginAt: u.lastLoginAt?.toString(), lastSeenAt: u.lastSeenAt?.toString()],
+            user: users.view(u) + [createdAt: u.createdAt?.toString(), lastLoginAt: u.lastLoginAt?.toString(), lastSeenAt: u.lastSeenAt?.toString(),
+                                   disabled: u.disabled, disabledReason: u.disabledReason],
             summary: summary + [totalPlays: count('SELECT COUNT(*) FROM play_sessions WHERE user_id = ? AND finished_at IS NOT NULL', id),
                                 journalEntries: count('SELECT COUNT(*) FROM journal_entries WHERE user_id = ?', id)],
             progress: progress, recentPlays: recent, subscriptions: subs,
@@ -239,5 +251,101 @@ class AdminService {
             playsByHour: (0..23).collect { [hour: it, plays: byHour[it]] },
             zone: z.id,
         ]
+    }
+
+    // ---------------------------------------------------------------- actions (all logged)
+    static final Set<Integer> GRANT_DAYS = [7, 30, 90, 365] as Set
+
+    private void log(User admin, User target, String action, String details) {
+        jdbc.update('INSERT INTO admin_actions (admin_id, admin_name, target_user_id, target_name, action, details, created_at) VALUES (?,?,?,?,?,?,?)',
+            admin?.id, admin?.name?.take(80), target?.id, target?.name?.take(80), action, details?.take(500), ts(Instant.now()))
+    }
+
+    private String day(Instant i) { i == null ? '' : java.time.format.DateTimeFormatter.ofPattern('d MMM yyyy').format(i.atZone(zone())) }
+
+    private User target(Long id) { userRepo.findById(id).orElseThrow { ApiException.notFound('User not found.') } }
+
+    /** Free Premium from an admin. Stored as an ADMIN subscription so billing recomputes keep it. Extends any current Premium. */
+    @Transactional
+    Map grantPremium(User admin, Long id, Object daysIn) {
+        if (!(daysIn instanceof Number) || !((daysIn as int) in GRANT_DAYS) || (daysIn as double) != (daysIn as int)) {
+            throw ApiException.badRequest('days must be one of 7, 30, 90 or 365.')
+        }
+        int days = daysIn as int
+        User u = target(id)
+        Instant now = Instant.now()
+        Instant from = u.premium ? u.premiumUntil : now
+        Instant end = from + Duration.ofDays(days)
+        Subscription s = new Subscription(userId: u.id, provider: 'ADMIN', externalId: "admin-${u.id}-${now.toEpochMilli()}".toString(),
+            plan: "admin-${days}d".toString(), status: 'ACTIVE', currentPeriodEnd: end, updatedAt: now)
+        subs.save(s)
+        u = billing.recompute(u)
+        log(admin, u, 'GRANT_PREMIUM', "${days} days, until ${day(end)}".toString())
+        userDetail(u.id)
+    }
+
+    /** Ends admin-granted Premium. Paid subscriptions (Stripe / Google Play) are not touched. */
+    @Transactional
+    Map revokePremium(User admin, Long id) {
+        User u = target(id)
+        Instant now = Instant.now()
+        def grants = subs.findByUserId(u.id).findAll { it.provider == 'ADMIN' && it.status == 'ACTIVE' }
+        if (!grants) throw new ApiException(HttpStatus.CONFLICT, 'NO_GRANT', 'This user has no admin-granted Premium to revoke.')
+        grants.each { it.status = 'CANCELED'; it.currentPeriodEnd = now; it.updatedAt = now; subs.save(it) }
+        u = billing.recompute(u)
+        log(admin, u, 'REVOKE_PREMIUM', u.premium ? "admin grant ended; still Premium from a paid plan until ${day(u.premiumUntil)}".toString() : 'admin grant ended')
+        userDetail(u.id)
+    }
+
+    @Transactional
+    Map setDisabled(User admin, Long id, Object disabledIn, Object reasonIn) {
+        if (!(disabledIn instanceof Boolean)) throw ApiException.badRequest('disabled must be true or false.')
+        boolean disable = disabledIn as boolean
+        String reason = reasonIn instanceof String ? (reasonIn as String).trim().take(200) : null
+        User u = target(id)
+        if (disable && u.id == admin.id) throw ApiException.badRequest("You can't disable your own account.")
+        if (disable && users.isAdmin(u)) throw ApiException.badRequest("Admins can't be disabled here. Remove their admin access first.")
+        if (u.disabled == disable) return userDetail(u.id)
+        u.disabled = disable
+        u.disabledReason = disable ? (reason ?: null) : null
+        userRepo.save(u)
+        disabledUsers.set(u.id, disable)
+        log(admin, u, disable ? 'DISABLE_USER' : 'ENABLE_USER', disable ? (reason ? "reason: ${reason}".toString() : null) : null)
+        userDetail(u.id)
+    }
+
+    /** All users matching q as CSV (cells that look like formulas are prefixed with ' so spreadsheets don't run them). */
+    String exportCsv(User admin, String q) {
+        List<Map> rows = []
+        int page = 0
+        while (true) {
+            Map r = listUsers(q, 'created', 'asc', page++, 100)
+            rows.addAll(r.users as List<Map>)
+            if ((r.users as List).size() < 100) break
+        }
+        def cell = { Object v ->
+            String s = v == null ? '' : v.toString()
+            if (s && '=+-@\t\r'.indexOf(s.charAt(0) as int) >= 0) s = "'" + s
+            '"' + s.replace('"', '""') + '"'
+        }
+        List<String> head = ['id', 'name', 'email', 'phone', 'signs_in_with', 'joined', 'last_login', 'last_active', 'games', 'plan', 'premium_until', 'admin', 'disabled']
+        StringBuilder sb = new StringBuilder(head.join(',')).append('\r\n')
+        rows.each { u ->
+            sb.append([u.id, u.name, u.email, u.phone, (u.authMethods as List).join(' '), u.createdAt, u.lastLoginAt, u.lastSeenAt,
+                       u.plays, u.premium ? 'premium' : 'free', u.premiumUntil, u.admin, u.disabled].collect(cell).join(',')).append('\r\n')
+        }
+        log(admin, null, 'EXPORT_USERS', "${rows.size()} users${q?.trim() ? ", search: ${q.trim()}" : ''}".toString())
+        sb.toString()
+    }
+
+    Map actions(int page, int size) {
+        int lim = Math.max(1, Math.min(100, size))
+        int off = Math.max(0, page) * lim
+        long total = count('SELECT COUNT(*) FROM admin_actions')
+        List<Map> rows = jdbc.queryForList("SELECT * FROM admin_actions ORDER BY created_at DESC, id DESC LIMIT ${lim} OFFSET ${off}".toString()).collect { r ->
+            [id: r.id, adminId: r.admin_id, adminName: r.admin_name, targetUserId: r.target_user_id, targetName: r.target_name,
+             action: r.action, details: r.details, createdAt: inst(r.created_at)?.toString()]
+        }
+        [total: total, page: page, size: lim, actions: rows]
     }
 }

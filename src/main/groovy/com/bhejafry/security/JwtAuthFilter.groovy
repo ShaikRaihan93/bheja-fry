@@ -13,14 +13,23 @@ import org.springframework.web.filter.OncePerRequestFilter
 class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtService jwt
     private final ActivityTracker activity
+    private final DisabledUsers disabled
 
-    JwtAuthFilter(JwtService jwt, ActivityTracker activity) { this.jwt = jwt; this.activity = activity }
+    JwtAuthFilter(JwtService jwt, ActivityTracker activity, DisabledUsers disabled) {
+        this.jwt = jwt; this.activity = activity; this.disabled = disabled
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) {
         String header = req.getHeader('Authorization')
         if (header?.startsWith('Bearer ')) {
             Long userId = jwt.verify(header.substring(7).trim())
+            if (userId != null && disabled.contains(userId)) {
+                res.status = 403
+                res.contentType = 'application/json'
+                res.writer.write('{"error":"ACCOUNT_DISABLED","message":"This account has been disabled. Please contact support."}')
+                return
+            }
             if (userId != null) {
                 def auth = new UsernamePasswordAuthenticationToken(userId, null, [new SimpleGrantedAuthority('ROLE_USER')])
                 SecurityContextHolder.context.authentication = auth

@@ -1,5 +1,5 @@
 // Admin panel: Users · Stats · Analysis. Loaded only for admins (the API also enforces it).
-import { api } from './api.js';
+import { api, getToken } from './api.js';
 import { el, dropdown } from './game-kit.js';
 import { lineChart } from './charts.js';
 
@@ -80,10 +80,10 @@ async function usersTab(box) {
     const r = await api('/admin/users?' + params);
     table.replaceChildren(r.users.length ? el('table', { class: 'adm-table' },
       el('thead', {}, el('tr', {}, ['User', 'Signs in with', 'Joined', 'Last login', 'Last active', 'Games', 'Plan'].map((h) => el('th', {}, h)))),
-      el('tbody', {}, r.users.map((u) => el('tr', { tabindex: '0', onclick: () => openUser(u.id), onkeydown: (e) => { if (e.key === 'Enter') openUser(u.id); } },
+      el('tbody', {}, r.users.map((u) => el('tr', { class: u.disabled ? 'is-disabled' : null, tabindex: '0', onclick: () => openUser(u.id), onkeydown: (e) => { if (e.key === 'Enter') openUser(u.id); } },
         el('td', {}, el('div', { class: 'adm-user' },
           el('span', { class: 'adm-avatar' }, (u.name || '?').charAt(0).toUpperCase()),
-          el('div', {}, el('b', {}, u.name, u.admin ? el('span', { class: 'adm-tag' }, 'admin') : null), el('small', {}, u.email || u.phone || '–')))),
+          el('div', {}, el('b', {}, u.name, u.admin ? el('span', { class: 'adm-tag' }, 'admin') : null, u.disabled ? el('span', { class: 'adm-tag off' }, 'disabled') : null), el('small', {}, u.email || u.phone || '–')))),
         el('td', {}, el('div', { class: 'adm-methods' }, u.authMethods.map((m) => el('span', { class: 'adm-pill' }, METHOD[m] || m)))),
         el('td', {}, timeCell(u.createdAt)), el('td', {}, timeCell(u.lastLoginAt)), el('td', {}, timeCell(u.lastSeenAt)),
         el('td', { class: 'num' }, fmt(u.plays)),
@@ -100,9 +100,12 @@ async function usersTab(box) {
   async function openUser(id) {
     drawer.hidden = false;
     drawer.replaceChildren(el('p', { class: 'muted', style: { padding: '24px' } }, 'Loading…'));
-    const d = await api(`/admin/users/${id}`);
+    renderDrawer(await api(`/admin/users/${id}`));
+  }
+
+  function renderDrawer(d) {
     const u = d.user;
-    drawer.replaceChildren(
+    drawer.replaceChildren(...[
       el('div', { class: 'adm-drawer-head' },
         el('div', { class: 'adm-user' }, el('span', { class: 'adm-avatar big' }, u.name.charAt(0).toUpperCase()),
           el('div', {}, el('h3', {}, u.name), el('small', {}, [u.email, u.phone].filter(Boolean).join(' · ')))),
@@ -117,7 +120,9 @@ async function usersTab(box) {
         el('dt', {}, 'Signs in with'), el('dd', {}, (u.authMethods || []).map((m) => METHOD[m]).join(', ')),
         el('dt', {}, 'Plan'), el('dd', {}, u.premium ? `Premium until ${fullDate(u.premiumUntil)}` : 'Free'),
         el('dt', {}, 'Goals'), el('dd', {}, (u.goals || []).map((g) => CAT_LABEL[g]).join(', ') || '–'),
-        el('dt', {}, 'ADHD mode'), el('dd', {}, u.adhdMode ? 'On' : 'Off')),
+        el('dt', {}, 'ADHD mode'), el('dd', {}, u.adhdMode ? 'On' : 'Off'),
+        u.disabled ? el('dt', {}, 'Status') : null, u.disabled ? el('dd', { class: 'adm-danger-text' }, 'Disabled' + (u.disabledReason ? ` · ${u.disabledReason}` : '')) : null),
+      actionsBox(d),
       el('h4', {}, 'Games'),
       d.progress.length ? el('table', { class: 'adm-table compact' },
         el('thead', {}, el('tr', {}, ['Game', 'Level', 'Best', 'Plays'].map((h) => el('th', {}, h)))),
@@ -129,10 +134,54 @@ async function usersTab(box) {
         el('tbody', {}, d.recentPlays.map((p) => el('tr', {}, el('td', {}, timeCell(p.finishedAt)), el('td', {}, p.name), el('td', { class: 'num' }, fmt(p.score)), el('td', { class: 'num' }, `${Math.round((p.accuracy || 0) * 100)}%`)))))
         : el('p', { class: 'muted' }, 'No plays yet.'),
       d.subscriptions.length ? el('div', {}, el('h4', {}, 'Subscriptions'), el('ul', { class: 'adm-subs' }, d.subscriptions.map((s) => el('li', {}, `${s.provider} · ${s.plan} · ${s.status} · until ${fullDate(s.currentPeriodEnd)}`)))) : null,
-    );
+    ].filter(Boolean));
   }
 
-  box.replaceChildren(el('div', { class: 'adm-toolbar' }, search, sortDd.el), el('div', { class: 'card adm-card flush' }, table, pager), drawer);
+  const exportBtn = el('button', { class: 'btn small ghost', onclick: async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await downloadCsv(state.q); } catch (err) { alertBox(err.message); } finally { b.disabled = false; }
+  } }, '⬇️ Export CSV');
+  function actionsBox(d) {
+    const u = d.user;
+    const msg = el('p', { class: 'adm-msg', role: 'status' });
+    const run = async (fn, okText) => {
+      msg.className = 'adm-msg'; msg.textContent = 'Working…';
+      try { renderDrawer(await fn()); load(); flash(okText); }
+      catch (e) { msg.className = 'adm-msg err'; msg.textContent = e.message; }
+    };
+    const flash = (t) => { const m = drawer.querySelector('.adm-msg'); if (m) { m.className = 'adm-msg ok'; m.textContent = t; } };
+    let days = 30;
+    const daysDd = dropdown({ ariaLabel: 'Premium length', value: 30, options: [
+      { value: 7, label: '7 days' }, { value: 30, label: '30 days' }, { value: 90, label: '90 days' }, { value: 365, label: '1 year' }],
+      onChange: (v) => { days = v; } });
+    const hasGrant = d.subscriptions.some((x) => x.provider === 'ADMIN' && x.status === 'ACTIVE');
+    const reason = el('input', { class: 'adm-input', placeholder: 'Reason (optional, shown in the log)', maxlength: 200, 'aria-label': 'Reason for disabling' });
+    const confirmRow = el('div', { class: 'adm-confirm', hidden: true },
+      el('span', {}, `Disable ${u.name}? They are signed out everywhere at once.`),
+      el('button', { class: 'btn small danger', onclick: () => run(() => api(`/admin/users/${u.id}/disabled`, { body: { disabled: true, reason: reason.value } }), 'Account disabled.') }, 'Yes, disable'),
+      el('button', { class: 'btn small ghost', onclick: () => { confirmRow.hidden = true; } }, 'Cancel'));
+    return el('div', { class: 'adm-actions' },
+      el('h4', {}, 'Actions'),
+      el('div', { class: 'adm-action-row' },
+        el('div', {}, el('b', {}, '👑 Give Premium'), el('small', { class: 'muted' }, u.premium ? 'Adds to their current Premium.' : 'Free, no payment taken.')),
+        daysDd.el,
+        el('button', { class: 'btn small gold', onclick: () => run(() => api(`/admin/users/${u.id}/premium`, { body: { days } }), `Premium added: ${days} days.`) }, 'Grant')),
+      hasGrant ? el('div', { class: 'adm-action-row' },
+        el('div', {}, el('b', {}, 'Revoke granted Premium'), el('small', { class: 'muted' }, 'Ends admin grants only. Paid plans are not touched.')),
+        el('button', { class: 'btn small ghost', onclick: () => run(() => api(`/admin/users/${u.id}/premium`, { method: 'DELETE' }), 'Granted Premium revoked.') }, 'Revoke')) : null,
+      u.admin ? null : u.disabled
+        ? el('div', { class: 'adm-action-row' },
+          el('div', {}, el('b', {}, '✅ Enable account'), el('small', { class: 'muted' }, 'They can sign in again.')),
+          el('button', { class: 'btn small', onclick: () => run(() => api(`/admin/users/${u.id}/disabled`, { body: { disabled: false } }), 'Account enabled.') }, 'Enable'))
+        : el('div', { class: 'adm-action-col' },
+          el('div', { class: 'adm-action-row' },
+            el('div', {}, el('b', {}, '⛔ Disable account'), el('small', { class: 'muted' }, 'Blocks sign-in and ends their sessions. Data is kept.')),
+            el('button', { class: 'btn small danger-ghost', onclick: () => { confirmRow.hidden = false; reason.focus(); } }, 'Disable')),
+          reason, confirmRow),
+      msg);
+  }
+
+  box.replaceChildren(el('div', { class: 'adm-toolbar' }, search, sortDd.el, exportBtn), el('div', { class: 'card adm-card flush' }, table, pager), drawer);
   await load();
 }
 
@@ -185,8 +234,51 @@ async function analysisTab(box) {
   await load();
 }
 
+// ---------------------------------------------------------------- CSV + log
+function alertBox(text) { const t = document.getElementById('toast'); if (t) { t.textContent = text; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); } }
+
+async function downloadCsv(q) {
+  // the API needs the bearer token, so fetch it and save the blob (a plain link can't send headers)
+  const res = await fetch('/api/admin/users.csv?' + new URLSearchParams({ q: q || '' }), { headers: { Authorization: 'Bearer ' + getToken() } });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Export failed.');
+  const blob = await res.blob();
+  const name = (res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'bheja-fry-users.csv';
+  const a = el('a', { href: URL.createObjectURL(blob), download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+const ACTION = {
+  GRANT_PREMIUM: ['👑', 'gave Premium to'], REVOKE_PREMIUM: ['↩️', 'revoked granted Premium for'],
+  DISABLE_USER: ['⛔', 'disabled'], ENABLE_USER: ['✅', 'enabled'], EXPORT_USERS: ['⬇️', 'exported users'],
+};
+async function logTab(box) {
+  let page = 0;
+  const list = el('div', { class: 'card adm-card flush' });
+  async function load() {
+    const r = await api(`/admin/actions?page=${page}&size=50`);
+    const pages = Math.max(1, Math.ceil(r.total / r.size));
+    list.replaceChildren(
+      r.actions.length ? el('ul', { class: 'adm-log' }, r.actions.map((a) => {
+        const [ico, verb] = ACTION[a.action] || ['•', a.action];
+        return el('li', {},
+          el('span', { class: 'adm-log-ico', 'aria-hidden': 'true' }, ico),
+          el('div', {}, el('div', {}, el('b', {}, a.adminName || 'Admin'), ` ${verb} `, a.targetName ? el('b', {}, a.targetName) : null),
+            a.details ? el('small', { class: 'muted' }, a.details) : null),
+          timeCell(a.createdAt));
+      })) : el('p', { class: 'muted', style: { padding: '24px' } }, 'No admin actions yet.'),
+      el('div', { class: 'adm-pager' },
+        el('span', { class: 'muted' }, `${fmt(r.total)} actions · page ${r.page + 1} of ${pages}`),
+        el('div', {},
+          el('button', { class: 'btn small ghost', disabled: r.page === 0, onclick: () => { page--; load(); } }, '‹ Prev'),
+          el('button', { class: 'btn small ghost', disabled: r.page + 1 >= pages, onclick: () => { page++; load(); } }, 'Next ›'))));
+  }
+  box.replaceChildren(el('p', { class: 'muted', style: { margin: '0 0 12px' } }, 'Every Premium grant, account change and export, newest first.'), list);
+  await load();
+}
+
 export async function renderAdmin(root, tab, go) {
-  const tabs = [['users', '👥 Users'], ['stats', '📊 Stats'], ['analysis', '📈 Analysis']];
+  const tabs = [['users', '👥 Users'], ['stats', '📊 Stats'], ['analysis', '📈 Analysis'], ['log', '📜 Log']];
   const current = tabs.some(([k]) => k === tab) ? tab : 'users';
   const box = el('div', { class: 'adm-body' }, el('p', { class: 'muted' }, 'Loading…'));
   root.replaceChildren(
@@ -195,7 +287,7 @@ export async function renderAdmin(root, tab, go) {
       el('button', { class: 'chip-btn' + (k === current ? ' active' : ''), role: 'tab', 'aria-selected': String(k === current), onclick: () => go(`#/admin?tab=${k}`) }, label))),
     box);
   try {
-    await ({ users: usersTab, stats: statsTab, analysis: analysisTab })[current](box);
+    await ({ users: usersTab, stats: statsTab, analysis: analysisTab, log: logTab })[current](box);
   } catch (e) {
     box.replaceChildren(el('p', { class: 'form-error' }, e.code === 'ADMIN_ONLY' ? 'You need admin access to see this.' : e.message));
   }

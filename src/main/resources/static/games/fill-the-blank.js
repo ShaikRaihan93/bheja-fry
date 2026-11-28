@@ -84,7 +84,7 @@ export default {
       opts.forEach((o, i) => box.append(el('button', { class: 'bf-choice', type: 'button', dataset: { i: i + 1 },
         onclick: (e) => choose(e.currentTarget, o) }, o)));
       const keysHint = el('div', { class: 'fb-keys' }, 'Tip: press 1–4 on your keyboard');
-      stageEl.replaceChildren(card, el('div', { class: 'fb-spacer' }), box, round === 1 ? keysHint : null);
+      stageEl.replaceChildren(...[card, el('div', { class: 'fb-spacer' }), box, round === 1 ? keysHint : null].filter(Boolean));
       current = { s, card, blank, box, opts };
       startAt = performance.now();
     }

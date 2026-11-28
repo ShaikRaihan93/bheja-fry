@@ -436,7 +436,7 @@ async function viewHome() {
         el('h1', {}, `${greeting()}, ${firstName()}!`),
         el('p', {}, allDone ? 'Thali finished! Your bheja is perfectly fried for today. 🔥' : u.adhdMode ? 'Quick sprint time: three short games, instant wins.' : 'Your daily thali is ready. Three games, about five minutes.'),
         el('div', { class: 'greet-stats' },
-          el('div', { class: 'greet-stat' }, el('b', {}, `🔥 ${daily.streak}`), el('small', {}, 'day streak')),
+          el('div', { class: 'greet-stat', title: freezeText(u) }, el('b', {}, `🔥 ${daily.streak}`), el('small', {}, u.streakFreeze?.usedThisWeek ? 'day streak · ❄️ frozen' : 'day streak')),
           el('div', { class: 'greet-stat' }, el('b', {}, `${daily.done}/${daily.total}`), el('small', {}, 'played today')),
           el('div', { class: 'greet-stat' }, el('b', {}, stats.totalPlays), el('small', {}, 'games played')))),
       el('div', { class: 'card score-card' },
@@ -446,6 +446,8 @@ async function viewHome() {
           el('h3', { style: { marginTop: '6px' } }, 'Your Bheja Map'),
           stats.insights?.[0] ? el('div', { class: 'insight muted' }, stats.insights[0]) : null,
           el('a', { href: '#/stats', class: 'link-btn', style: { display: 'inline-block', marginTop: '8px', textDecoration: 'none' } }, 'See all stats →')))),
+    streakNudge(u, daily),
+    weeklyBanner(),
     el('section', { class: 'section' },
       el('div', { class: 'section-head' },
         el('div', { class: 'thali-head' },
@@ -463,6 +465,39 @@ async function viewHome() {
       el('div', { class: 'games-grid' }, mind.slice(0, 4).map((g) => gameCard(g)))),
   );
   app.replaceChildren(shell('home', content));
+}
+
+// ---------- streak freeze + weekly report ----------
+function freezeText(u) {
+  const f = u.streakFreeze || {};
+  return f.usedThisWeek ? 'Streak freeze used this week: one missed day was forgiven. Miss another day this week and the streak resets.'
+    : 'Streak freeze ready: miss one day this week and your streak stays safe.';
+}
+function streakNudge(u, daily) {
+  const f = u.streakFreeze || {};
+  if (!daily.streak || daily.done > 0) return null;
+  if (f.atRisk) {
+    return el('section', { class: 'section' }, el('div', { class: 'banner nudge risk' },
+      el('span', { class: 'crown' }, '⏳'),
+      el('div', {}, el('b', {}, `Your ${daily.streak}-day streak needs you today`), el('span', {}, 'This week’s streak freeze is already used. One game keeps it alive.')),
+      daily.games[0] ? el('a', { class: 'btn', href: playUrl(daily.games[0].id) }, 'Play one now') : null));
+  }
+  return null;
+}
+function weeklyBanner() {
+  const d = new Date().getDay();   // Sunday = 0, Monday = 1
+  if (d !== 0 && d !== 1) return null;
+  return el('section', { class: 'section' }, el('div', { class: 'banner weekly' },
+    el('span', { class: 'crown' }, '📊'),
+    el('div', {}, el('b', {}, d === 0 ? 'Your weekly report is ready' : 'Last week, plated up'), el('span', {}, 'Minutes trained, skill changes and your best game, as a card you can share.')),
+    el('a', { class: 'btn', href: '#/weekly' }, 'See my week')));
+}
+async function viewWeekly() {
+  const holder = el('div', {});
+  app.replaceChildren(shell('stats', holder));
+  const { renderWeekly } = await import('./weekly.js');
+  const w = parseInt(parseHash().query.get('w') || '0', 10);
+  await renderWeekly(holder, { weeksAgo: Number.isFinite(w) ? w : 0, name: firstName(), toast, go });
 }
 
 async function viewGames() {
@@ -492,10 +527,11 @@ async function viewStats() {
   app.replaceChildren(shell('stats', loading()));
   const s = await api('/stats');
   const content = el('div', {},
-    el('div', { class: 'section-head' }, el('div', {}, el('h1', {}, 'Your Bheja Map'), el('p', { class: 'muted' }, 'Scores run from 0 to 1000 and reflect your recent best games.'))),
+    el('div', { class: 'section-head' }, el('div', {}, el('h1', {}, 'Your Bheja Map'), el('p', { class: 'muted' }, 'Scores run from 0 to 1000 and reflect your recent best games.')),
+      el('a', { class: 'btn small ghost', href: '#/weekly' }, '📊 Weekly report')),
     el('div', { class: 'kpis' },
       el('div', { class: 'kpi' }, el('b', {}, s.bhejaScore), el('small', {}, `Bheja Score · ${s.tier}`)),
-      el('div', { class: 'kpi' }, el('b', {}, `🔥 ${s.streak}`), el('small', {}, 'Current streak')),
+      el('div', { class: 'kpi', title: freezeText(state.user) }, el('b', {}, `🔥 ${s.streak}`), el('small', {}, s.streakFreeze?.usedThisWeek ? 'Current streak · ❄️ freeze used' : 'Current streak · ❄️ freeze ready')),
       el('div', { class: 'kpi' }, el('b', {}, s.bestStreak), el('small', {}, 'Best streak')),
       el('div', { class: 'kpi' }, el('b', {}, s.totalPlays), el('small', {}, 'Games played'))),
     el('div', { class: 'stats-top section', style: { marginTop: '16px' } },
@@ -611,10 +647,61 @@ function viewProfile() {
         el('div', {}, el('b', {}, 'Sound effects')),
         el('span', { class: 'switch' }, el('input', { type: 'checkbox', checked: !muted, onchange: (e) => { try { localStorage.setItem('bf_muted', e.target.checked ? '0' : '1'); } catch (_) { /* ignore */ } } }), el('span', {}))),
       el('div', { class: 'switch-row' }, el('span', { style: { fontSize: '26px' } }, '🌓'), el('div', {}, el('b', {}, 'Theme')), themeSel),
+      remindersCard(),
       u.admin ? el('a', { class: 'btn ghost', href: '#/admin' }, '🛠️ Admin panel') : null,
       el('button', { class: 'btn ghost', onclick: logout }, 'Log out'),
       el('div', { class: 'mind-note' }, WELLBEING)))));
   goalsBox.append(goalPicker({ submitLabel: 'Save goals', onDone: () => { toast('Goals saved. Tomorrow’s thali will follow them.'); viewProfile(); } }));
+}
+
+// ---------- reminders (Profile) ----------
+function timeOptions(from, to, step = 30) {
+  const out = [];
+  for (let m = from * 60; m <= to * 60; m += step) {
+    const mm = ((m % 1440) + 1440) % 1440;
+    const v = `${String(Math.floor(mm / 60)).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')}`;
+    const h = Math.floor(mm / 60), label = `${((h + 11) % 12) + 1}:${String(mm % 60).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+    out.push({ value: v, label });
+  }
+  return out;
+}
+function withValue(opts, v) { return opts.some((o) => o.value === v) ? opts : [{ value: v, label: v }, ...opts]; }
+
+const toMin = (t) => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
+function inQuiet(t, from, to) {
+  const x = toMin(t), a = toMin(from), b = toMin(to);
+  return a === b ? false : a < b ? x >= a && x < b : x >= a || x < b;
+}
+function niceTime(t) { const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; }
+
+function remindersCard() {
+  const r = state.user.reminders || {};
+  let card;
+  const save = async (patch) => {
+    try {
+      state.user = await api('/me/reminders', { method: 'PUT', body: patch });
+      toast('Reminder settings saved.');
+      card.replaceWith(remindersCard());
+    } catch (e) { toast(e.message); }
+  };
+  const toggle = (key, label, sub) => el('label', { class: 'rem-row' },
+    el('div', {}, el('b', {}, label), el('small', { class: 'muted' }, sub)),
+    el('span', { class: 'switch' }, el('input', { type: 'checkbox', checked: !!r[key], 'aria-label': label, onchange: (e) => save({ [key]: e.target.checked }) }), el('span', {})));
+  const dd = (key, label, opts) => el('div', { class: 'rem-row' }, el('div', {}, el('b', {}, label)),
+    dropdown({ ariaLabel: label, align: 'right', value: r[key], options: withValue(opts, r[key]), onChange: (v) => save({ [key]: v }) }).el);
+  const clash = r.daily && inQuiet(r.time, r.quietStart, r.quietEnd);
+  card = el('div', { class: 'card rem-card' },
+    el('div', { class: 'rem-head' }, el('span', { style: { fontSize: '26px' } }, '🔔'),
+      el('div', {}, el('b', {}, 'Reminders'), el('div', { class: 'muted', style: { fontSize: '14px' } }, 'Sent as notifications by the Bheja Fry Android app. Settings sync to all your devices.'))),
+    toggle('daily', 'Daily thali reminder', '“Today’s thali is ready”, if you haven’t played yet'),
+    dd('time', 'Remind me at', timeOptions(6, 22)),
+    clash ? el('p', { class: 'rem-warn' }, `That's inside your quiet hours, so the reminder will wait until ${niceTime(r.quietEnd)}.`) : null,
+    toggle('streak', 'Streak nudges', 'An evening heads-up when your streak is at risk'),
+    toggle('weekly', 'Weekly report', 'Sunday evening, when your week is plated up'),
+    dd('quietStart', 'Quiet hours from', timeOptions(19, 26)),
+    dd('quietEnd', 'Quiet hours until', timeOptions(4, 11)),
+    el('p', { class: 'muted', style: { fontSize: '13px', margin: '4px 0 0' } }, 'No notifications during quiet hours. ❄️ Streak freeze: one missed day a week never breaks your streak.'));
+  return card;
 }
 
 async function viewAdmin() {
@@ -626,11 +713,11 @@ async function viewAdmin() {
 }
 
 function logout() { setToken(null); state.user = null; go('#/'); }
-window.addEventListener('bf:logout', () => { state.user = null; go('#/login'); });
+window.addEventListener('bf:logout', (e) => { state.user = null; go('#/login'); if (e.detail?.message) setTimeout(() => toast(e.detail.message), 300); });
 
 // ---------- router ----------
 const PUBLIC = { '/': viewLanding, '/login': () => authView('login'), '/register': () => authView('register') };
-const PRIVATE = { '/home': viewHome, '/games': viewGames, '/stats': viewStats, '/mind': viewMind, '/premium': viewPremium, '/profile': viewProfile, '/welcome': viewWelcome, '/admin': viewAdmin };
+const PRIVATE = { '/home': viewHome, '/games': viewGames, '/stats': viewStats, '/mind': viewMind, '/premium': viewPremium, '/profile': viewProfile, '/welcome': viewWelcome, '/admin': viewAdmin, '/weekly': viewWeekly };
 
 async function route() {
   const { path } = parseHash();

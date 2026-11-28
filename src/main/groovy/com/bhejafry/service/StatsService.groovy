@@ -10,7 +10,9 @@ import com.bhejafry.domain.PlaySession
 import com.bhejafry.domain.PlaySessionRepository
 import org.springframework.stereotype.Service
 
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 
 /**
  * Bheja Score maths. Each game's recent form = mean of the best 3 of its last 10 plays, normalised to 0–1000
@@ -38,24 +40,63 @@ class StatsService {
     List<PlaySession> finished(Long userId) { sessions.findByUserIdAndFinishedAtIsNotNullOrderByFinishedAtAsc(userId) }
 
     // ---------- streaks ----------
-    static int currentStreak(Collection<LocalDate> days, LocalDate today) {
-        Set<LocalDate> set = days as Set
-        LocalDate d = set.contains(today) ? today : today.minusDays(1)
-        int n = 0
-        while (set.contains(d)) { n++; d = d.minusDays(1) }
-        n
+    // Streak freeze: inside a streak, one missed day per calendar week (Mon–Sun) is forgiven automatically.
+    // A freeze keeps the streak alive but doesn't add to it (the streak counts days actually played).
+    // Today never counts as missed: it is still open until midnight.
+
+    private static LocalDate weekOf(LocalDate d) { d.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) }
+
+    /** Days strictly between a and b. */
+    private static List<LocalDate> between(LocalDate a, LocalDate b) {
+        List<LocalDate> out = []
+        for (LocalDate d = a.plusDays(1); d.isBefore(b); d = d.plusDays(1)) out << d
+        out
     }
 
-    static int bestStreak(Collection<LocalDate> days) {
-        List<LocalDate> sorted = (days as Set).sort()
+    /** A gap can be bridged if it has at most one missed day per week and those weeks haven't used their freeze yet. */
+    private static boolean canFreeze(List<LocalDate> gap, Set<LocalDate> frozen) {
+        if (gap.isEmpty()) return true
+        Set<LocalDate> usedWeeks = frozen.collect { weekOf(it) } as Set
+        Map<LocalDate, List<LocalDate>> byWeek = gap.groupBy { weekOf(it) }
+        byWeek.every { wk, ds -> ds.size() == 1 && !(wk in usedWeeks) }
+    }
+
+    static Map streakInfo(Collection<LocalDate> days, LocalDate today) {
+        List<LocalDate> sorted = ((days ?: []).findAll { it != null && !it.isAfter(today) } as Set).sort()
         int best = 0, run = 0
+        Set<LocalDate> frozen = [] as Set
         LocalDate prev = null
         for (LocalDate d : sorted) {
-            run = (prev != null && prev.plusDays(1) == d) ? run + 1 : 1
+            List<LocalDate> gap = prev == null ? null : between(prev, d)
+            if (gap != null && canFreeze(gap, frozen)) { run++; frozen.addAll(gap) }
+            else { run = 1; frozen = [] as Set }
             best = Math.max(best, run)
             prev = d
         }
-        best
+        int current = 0
+        if (prev != null) {
+            List<LocalDate> trailing = between(prev, today)    // missed days after the last play, up to yesterday
+            if (canFreeze(trailing, frozen)) { current = run; frozen.addAll(trailing) }
+        }
+        if (current == 0) frozen = [] as Set
+        LocalDate week = weekOf(today)
+        boolean usedThisWeek = frozen.any { !it.isBefore(week) }
+        boolean playedToday = prev == today
+        [
+            current: current, best: best,
+            frozenDays: frozen.sort()*.toString(),
+            freezeUsedThisWeek: usedThisWeek,
+            playedToday: playedToday,
+            // not played yet today and missing today would end the streak (this week's freeze is gone)
+            atRisk: current > 0 && !playedToday && usedThisWeek,
+        ]
+    }
+
+    static int currentStreak(Collection<LocalDate> days, LocalDate today) { streakInfo(days, today).current as int }
+
+    static int bestStreak(Collection<LocalDate> days) {
+        List<LocalDate> d = (days ?: []).findAll { it != null }
+        d ? streakInfo(d, (d as List<LocalDate>).max()).best as int : 0
     }
 
     // ---------- scores ----------
@@ -109,8 +150,9 @@ class StatsService {
     Map summary(Long userId) {
         List<PlaySession> all = finished(userId)
         LocalDate today = today()
-        def days = all*.playDate
-        [bhejaScore: bhejaScore(gameForm(all)), streak: currentStreak(days, today), bestStreak: bestStreak(days)]
+        Map st = streakInfo(all*.playDate, today)
+        [bhejaScore: bhejaScore(gameForm(all)), streak: st.current, bestStreak: st.best,
+         streakFreeze: [usedThisWeek: st.freezeUsedThisWeek, frozenDays: st.frozenDays, atRisk: st.atRisk, playedToday: st.playedToday]]
     }
 
     Map stats(Long userId) {
@@ -120,6 +162,7 @@ class StatsService {
         Map<Category, Integer> cats = categoryScores(form)
         Map<Skill, Integer> skills = skillScores(form)
         int score = bhejaScore(form)
+        Map streakNow = streakInfo(all*.playDate, today)
         Map<String, Integer> playsByCategory = all.countBy { catalog.find(it.gameId)?.category?.name() ?: '?' }
         def progress = progressRepo.findByUserId(userId).collectEntries { [it.gameId, it] }
 
@@ -131,8 +174,9 @@ class StatsService {
         [
             bhejaScore: score,
             tier: Tiers.of(score),
-            streak: currentStreak(all*.playDate, today),
-            bestStreak: bestStreak(all*.playDate),
+            streak: streakNow.current,
+            bestStreak: streakNow.best,
+            streakFreeze: [usedThisWeek: streakNow.freezeUsedThisWeek, frozenDays: streakNow.frozenDays, atRisk: streakNow.atRisk],
             totalPlays: all.size(),
             categories: Category.scored().collect { [category: it.name(), label: it.label, score: cats[it], tier: Tiers.of(cats[it]), plays: playsByCategory[it.name()] ?: 0] },
             skills: Skill.values().collect { [skill: it.name(), label: it.label, score: skills[it], tier: Tiers.of(skills[it])] },
@@ -170,5 +214,87 @@ class StatsService {
         int streak = currentStreak(all*.playDate, today)
         if (streak >= 3 && out.size() < 3) out << "${streak}-day streak! Your bheja loves the routine.".toString()
         out.take(3)
+    }
+
+    // ---------- weekly report ----------
+    /**
+     * Summary of one Mon–Sun week. weeksAgo = 0 is the week ending on the most recent Sunday (today, on a Sunday),
+     * so the report is "ready" on Sunday and stays the current one until the next Sunday. weeksAgo = -1 is this week so far.
+     */
+    Map weekly(Long userId, int weeksAgo) {
+        int back = Math.max(-1, Math.min(12, weeksAgo))
+        List<PlaySession> all = finished(userId)
+        LocalDate today = today()
+        LocalDate to = back < 0 ? today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
+                                : today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY)).minusWeeks(back)
+        LocalDate from = to.minusDays(6)
+        def inRange = { PlaySession p, LocalDate a, LocalDate b -> !p.playDate.isBefore(a) && !p.playDate.isAfter(b) }
+        List<PlaySession> week = all.findAll { inRange(it, from, to) }
+        List<PlaySession> prevWeek = all.findAll { inRange(it, from.minusDays(7), from.minusDays(1)) }
+
+        Map<String, Integer> formBefore = gameForm(all, from.minusDays(1))
+        Map<String, Integer> formAfter = gameForm(all, to)
+        Map<Skill, Integer> skillsBefore = skillScores(formBefore)
+        Map<Skill, Integer> skillsAfter = skillScores(formAfter)
+        int scoreBefore = bhejaScore(formBefore), scoreAfter = bhejaScore(formAfter)
+
+        long ms = (week.sum(0L) { (it.durationMs ?: 0L) as long }) as long
+        long prevMs = (prevWeek.sum(0L) { (it.durationMs ?: 0L) as long }) as long
+
+        // best game = highest normalised score this week among scored games
+        PlaySession bestPlay = week.findAll { catalog.find(it.gameId)?.countsForScore() }
+                                   .max { normalise(catalog.find(it.gameId), it.score ?: 0) }
+        Map bestGame = null
+        if (bestPlay) {
+            GameDef g = catalog.find(bestPlay.gameId)
+            bestGame = [id: g.id, name: g.name, category: g.category.name(), score: bestPlay.score, level: bestPlay.level,
+                        rating: normalise(g, bestPlay.score ?: 0)]
+        }
+
+        // personal bests beaten this week (needs an earlier score to beat)
+        int newBests = 0
+        Map<String, Integer> bestSoFar = [:]
+        all.findAll { !it.playDate.isAfter(to) }.each { p ->
+            int sc = p.score ?: 0
+            Integer prior = bestSoFar[p.gameId]
+            if (inRange(p, from, to) && prior != null && sc > prior && catalog.find(p.gameId)?.countsForScore()) newBests++
+            bestSoFar[p.gameId] = prior == null ? sc : Math.max(prior, sc)
+        }
+
+        Map<String, Integer> byCat = week.countBy { catalog.find(it.gameId)?.category?.name() ?: '?' }
+        // a skill trained for the first time this week is "new", not an improvement
+        List<Map> skillRows = Skill.values().collect { Skill k ->
+            int b = skillsBefore[k], a = skillsAfter[k]
+            [skill: k.name(), label: k.label, before: b, after: a, change: b > 0 ? a - b : 0, isNew: b == 0 && a > 0]
+        }
+        def improved = skillRows.findAll { it.before > 0 }.max { it.change }
+        Map st = streakInfo(all.findAll { !it.playDate.isAfter(to) }*.playDate, to.isBefore(today) ? to.plusDays(1) : today)
+        Set<String> frozenDays = (st.frozenDays as List<String>) as Set
+
+        [
+            from: from.toString(), to: to.toString(), weeksAgo: back, inProgress: !to.isBefore(today),
+            plays: week.size(), minutes: Math.round(ms / 60000.0) as int, prevMinutes: Math.round(prevMs / 60000.0) as int,
+            prevPlays: prevWeek.size(),
+            daysTrained: (week*.playDate as Set).size(),
+            days: (0..6).collect { int i -> LocalDate d = from.plusDays(i); [date: d.toString(), plays: week.count { it.playDate == d }, frozen: d.toString() in frozenDays] },
+            bhejaScore: [before: scoreBefore, after: scoreAfter, change: scoreBefore > 0 ? scoreAfter - scoreBefore : 0, tier: Tiers.of(scoreAfter)],
+            newSkills: skillRows.count { it.isNew },
+            skills: skillRows,
+            topSkill: improved && improved.change > 0 ? improved : null,
+            bestGame: bestGame,
+            newBests: newBests,
+            categories: byCat.collect { k, v -> [category: k, plays: v] }.sort { -(it.plays as int) },
+            streak: st.current, bestStreak: st.best,
+            headline: weeklyHeadline(week.size(), (week*.playDate as Set).size(), scoreBefore > 0 ? scoreAfter - scoreBefore : 0),
+        ]
+    }
+
+    private static String weeklyHeadline(int plays, int days, int change) {
+        if (plays == 0) return 'A quiet week. Your thali is waiting whenever you are.'
+        if (days >= 7) return 'Seven days out of seven. Full thali, full marks!'
+        if (change >= 20) return 'Your Bheja Score climbed this week. Shabash!'
+        if (days >= 5) return "${days} days of training this week. That's a habit!".toString()
+        if (days >= 3) return "${days} days of practice. Small and steady wins.".toString()
+        return 'You showed up this week. Every game counts.'
     }
 }

@@ -16,3 +16,4 @@ android/*.keystore
 # local tooling
 .claude/
 android/app/src/main/assets/web/
+backups/

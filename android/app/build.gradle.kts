@@ -29,8 +29,8 @@ android {
         applicationId = "com.bhejafry.app"
         minSdk = 24
         targetSdk = 33
-        versionCode = 7
-        versionName = "1.0.6"
+        versionCode = 8
+        versionName = "1.1.0"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -87,6 +87,8 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.6.0")
     implementation("androidx.security:security-crypto:1.0.0")
     implementation("androidx.webkit:webkit:1.7.0")
+    // Local reminder notifications (no Firebase needed; works offline).
+    implementation("androidx.work:work-runtime-ktx:2.8.1")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.5.1")

@@ -214,7 +214,8 @@ class BillingService {
         subs.save(s)
     }
 
-    private User recompute(User u) {
+    /** premium_until = the latest end of any active subscription (Stripe, Google, dev or admin grant). */
+    User recompute(User u) {
         Instant now = Instant.now()
         u.premiumUntil = subs.findByUserId(u.id)
             .findAll { it.status == 'ACTIVE' && it.currentPeriodEnd?.isAfter(now) }

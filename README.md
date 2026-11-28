@@ -19,12 +19,18 @@
 - **6 skills (radar):** Attention · Working Memory · Processing Speed · Mental Flexibility · Planning & Problem Solving · Verbal
 - **Adaptive difficulty:** each game has a level from 1 to 10. Accuracy of 85% or more moves you up a level; below 60% moves you down.
 - **ADHD-friendly Focus mode:** picks weighted toward attention, working memory and executive games, with short sprints and instant feedback.
+- **Streak freeze:** one missed day per Monday–Sunday week never breaks your streak. Frozen days show as ❄️ and don't add to the count.
+- **Reminders (Android):** "Today's thali is ready" at your chosen time, an evening streak nudge, and a Sunday-evening weekly report, all with quiet hours. They are local notifications, so no Firebase is needed and they work offline. Settings sync with the web app's Profile page. The web app has no background push, since that needs HTTPS hosting.
+- **Weekly report:** a Monday–Sunday summary of minutes trained, days trained, skill changes, best game, personal bests and streak, plus a shareable 1080×1350 card (web: share or download; Android: share sheet). It is ready every Sunday.
 - **Bheja Score (0–1000):** the mean of your best 3 of the last 10 plays per game, averaged per category. Tiers: Kaccha → Tadka → Crispy → Masaledar → Bheja Master.
 
 ## Admin panel
 
 Open **Admin** in the top bar (or Profile → Admin panel on phones) at `#/admin`. Visible only to admins: anyone whose email is in `ADMIN_EMAILS`, or users with `role = 'ADMIN'`. The API (`/api/admin/**`) enforces it too (403 `ADMIN_ONLY`).
 
+- **Actions (in a user's details):** give Premium for 7/30/90/365 days (stored as an `ADMIN` subscription, so it stacks with paid Premium), revoke granted Premium (paid plans are untouched), and disable or enable an account. Disabling signs the user out everywhere at once and blocks sign-in; their data is kept. Admins can't be disabled from here.
+- **Export CSV:** all users (or the current search) with sign-in methods, dates, games, plan and status. Cells that look like formulas are escaped.
+- **Log:** every Premium grant or revoke, disable or enable, and export, with who did it and when.
 - **Users:** search by name, email or phone; sort by newest, last login, last active, most games or name. Shows sign-in methods, joined, last login, last active, games and plan. Click a user for details: score, streak, game progress, recent plays, subscriptions.
 - **Stats:** registered and new users, daily/weekly/monthly active, players, premium and conversion, games played, plays per player, sign-in methods, goals, ADHD mode.
 - **Analysis (7/30/90 days):** sign-ups, daily players and games per day; funnel (registered → goals → first game → came back → premium); day-1 and day-7 retention; plays by hour; per-game popularity, score, accuracy, level and time.
@@ -155,8 +161,8 @@ Adding a game: write `static/games/<id>.js` following [docs/GAME_CONTRACT.md](do
 ## Future improvements
 
 **Product**
-- Daily reminders (push notifications) and a weekly progress email/summary
-- Friends, leagues and a weekly leaderboard; share-your-score cards
+- Web push reminders once hosted on HTTPS, and a weekly email version of the report
+- Friends, leagues and a weekly leaderboard
 - Hindi, Telugu, Tamil and other Indian languages for the UI and Language games
 - More games per category, plus seasonal or festival-themed game events
 - A "Focus Coach" plan for ADHD mode: scheduled sprints, body-doubling timer, streak shields
@@ -171,6 +177,6 @@ Adding a game: write `static/games/<id>.js` following [docs/GAME_CONTRACT.md](do
 - iOS app (reuse the bundled game host in a WKWebView)
 - Server-side anti-cheat (plausibility checks per game) and rate limiting at the edge
 - Analytics on game difficulty to tune `scoreScale` and levels from real players
-- Admin panel: users, subscriptions, content (proverbs, words, scenarios) without code changes
+- Admin panel: edit content (proverbs, words, scenarios) without code changes; admin roles managed in the UI
 - CI pipeline (tests, API QA, game smoke test, Docker image build) and automated Android builds
 - Bundle the Baloo 2 / Inter fonts locally so offline play keeps the brand typography

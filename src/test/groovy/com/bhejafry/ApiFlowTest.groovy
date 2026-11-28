@@ -36,6 +36,40 @@ class ApiFlowTest {
     }
 
     @Test
+    void 'reminder settings: defaults, partial update, validation'() {
+        String t = register('remind@test.dev')
+        Map r = call('GET', '/api/me/reminders', null, t)
+        assert r == [daily: true, time: '09:00', streak: true, weekly: true, quietStart: '22:00', quietEnd: '08:00']
+        Map u = call('PUT', '/api/me/reminders', [time: '07:30', streak: false, quietStart: '23:00'], t)
+        assert u.reminders == [daily: true, time: '07:30', streak: false, weekly: true, quietStart: '23:00', quietEnd: '08:00']
+        call('PUT', '/api/me/reminders', [time: '25:00'], t, 400)
+        call('PUT', '/api/me/reminders', [time: 930], t, 400)
+        call('PUT', '/api/me/reminders', [daily: 'false'], t, 400)
+        assert call('GET', '/api/me', null, t).reminders.time == '07:30'
+        assert call('GET', '/api/me', null, t).streakFreeze.usedThisWeek == false
+    }
+
+    @Test
+    void 'weekly report covers this week so far and past weeks'() {
+        String t = register('weekly@test.dev')
+        call('POST', '/api/me/goals', [goals: ['MATH', 'FOCUS'], adhdMode: false], t)
+        Map pick = call('GET', '/api/daily', null, t).games[0]
+        Map s = call('POST', "/api/play/${pick.id}/start", null, t)
+        call('POST', "/api/play/sessions/${s.sessionId}/finish", [score: 400, accuracy: 0.9, durationMs: 90000], t)
+
+        Map w = call('GET', '/api/stats/weekly?weeksAgo=-1', null, t)
+        assert w.inProgress && w.plays == 1 && w.minutes == 2 && w.daysTrained == 1 && w.days.size() == 7
+        assert w.bestGame.id == pick.id && w.bestGame.score == 400
+        assert w.bhejaScore.before == 0 && w.bhejaScore.after > 0 && w.skills.size() == 6 && w.headline
+        assert java.time.LocalDate.parse(w.from as String).dayOfWeek == java.time.DayOfWeek.MONDAY
+
+        Map past = call('GET', '/api/stats/weekly?weeksAgo=3', null, t)
+        assert past.plays == 0 && past.bestGame == null && !past.inProgress
+        assert java.time.LocalDate.parse(past.to as String).dayOfWeek == java.time.DayOfWeek.SUNDAY
+        assert call('GET', '/api/stats/weekly?weeksAgo=99', null, t).weeksAgo == 12
+    }
+
+    @Test
     void 'api requires a token'() {
         mvc.perform(get('/api/games')).andExpect(status().isUnauthorized())
         mvc.perform(get('/api/games').header('Authorization', 'Bearer nope')).andExpect(status().isUnauthorized())

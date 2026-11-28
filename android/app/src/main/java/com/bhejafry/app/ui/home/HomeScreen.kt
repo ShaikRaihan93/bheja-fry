@@ -64,7 +64,7 @@ import com.bhejafry.app.ui.theme.Aubergine
 import java.util.Calendar
 
 @Composable
-fun HomeScreen(onPlay: (String) -> Unit, onPremium: () -> Unit, onSeeAll: (String?) -> Unit) {
+fun HomeScreen(onPlay: (String) -> Unit, onPremium: () -> Unit, onSeeAll: (String?) -> Unit, onWeekly: () -> Unit = {}) {
     val vm = appViewModel { HomeViewModel(it.cache, it.session, it.sync) }
     val s by vm.state.collectAsStateWithLifecycle()
     OnResume { vm.load() }
@@ -86,7 +86,23 @@ fun HomeScreen(onPlay: (String) -> Unit, onPremium: () -> Unit, onSeeAll: (Strin
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    StreakChip(s.daily?.streak ?: s.user.streak)
+                    StreakChip(s.daily?.streak ?: s.user.streak, frozen = s.user.streakFreeze.usedThisWeek)
+                }
+            }
+            // streak at risk: this week's freeze is used and nothing played yet today
+            val streakNow = s.daily?.streak ?: s.user.streak
+            if (s.user.streakFreeze.atRisk && streakNow > 0 && (s.daily?.done ?: 0) == 0) {
+                item {
+                    NoticeCard("⏳", "Your $streakNow-day streak needs you today", "This week's streak freeze is already used. One game keeps it alive.",
+                        MaterialTheme.colorScheme.errorContainer, null, null)
+                }
+            }
+            val dow = java.time.LocalDate.now().dayOfWeek
+            if (dow == java.time.DayOfWeek.SUNDAY || dow == java.time.DayOfWeek.MONDAY) {
+                item {
+                    NoticeCard("📊", if (dow == java.time.DayOfWeek.SUNDAY) "Your weekly report is ready" else "Last week, plated up",
+                        "Minutes trained, skill changes and your best game, as a card you can share.",
+                        Bheja.colors.languageSoft, "See my week", onWeekly)
                 }
             }
             item { ScoreHero(score = s.user.bhejaScore, tier = s.tier, premium = s.user.premium, bestStreak = s.user.bestStreak) }
@@ -331,6 +347,22 @@ private fun MindCard(game: Game, onClick: () -> Unit) {
                 game.description, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
+        }
+    }
+}
+
+
+@Composable
+private fun NoticeCard(emoji: String, title: String, body: String, bg: androidx.compose.ui.graphics.Color, cta: String?, onClick: (() -> Unit)?) {
+    Surface(shape = MaterialTheme.shapes.large, color = bg, modifier = Modifier.fillMaxWidth(), onClick = onClick ?: {}, enabled = onClick != null) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(emoji, style = MaterialTheme.typography.headlineMedium)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (cta != null) Text(cta + " →", style = MaterialTheme.typography.labelLarge, color = saffronText(), modifier = Modifier.padding(top = 6.dp))
+            }
         }
     }
 }

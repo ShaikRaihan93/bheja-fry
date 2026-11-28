@@ -57,6 +57,10 @@ class AppContainer(context: Context) {
             // Token is missing/expired: drop it and send the user back to login.
             appScope.launch { if (tokenStore.token == token) session.logout() }
         }
+        if (res.code == 403 && token != null && res.peekBody(2048).string().contains("ACCOUNT_DISABLED")) {
+            // An admin disabled this account: sign out (the login screen shows the server's message on next try).
+            appScope.launch { if (tokenStore.token == token) session.logout() }
+        }
         res
     }
 
@@ -88,8 +92,14 @@ class AppContainer(context: Context) {
 
     val playEngine = PlayEngine(cache, json, isOnline = { !offline.value }, onRecorded = { sync.requestSync() })
 
+    val reminders = com.bhejafry.app.reminders.ReminderScheduler(context)
+
+    /** Screen to open from a notification tap ("weekly"), consumed by the nav graph. */
+    val pendingOpen = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
     init {
         repository.onChanged = { sync.requestSync() }
+        repository.onRemindersChanged = { reminders.schedule() }
         connectivity.onRegained = { appScope.launch { sync.sync() } }
     }
 

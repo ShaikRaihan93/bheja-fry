@@ -102,6 +102,13 @@ class MeController {
     @PatchMapping
     Map rename(@RequestBody Map body) { users.rename(CurrentUser.id(), body.name as String) }
 
+    @GetMapping('/reminders')
+    Map reminders() { UserService.reminders(users.get(CurrentUser.id())) }
+
+    /** Partial update of reminder settings; returns the full user. */
+    @PutMapping('/reminders')
+    Map setReminders(@RequestBody Map body) { users.setReminders(CurrentUser.id(), body) }
+
     @PostMapping('/goals')
     Map goals(@RequestBody Map body) {
         // accept only a JSON list of strings; anything else is treated as "no goals" (and rejected by setGoals)
@@ -138,6 +145,10 @@ class GameController {
 
     @GetMapping('/stats')
     Map stats() { stats.stats(CurrentUser.id()) }
+
+    /** Mon–Sun summary; weeksAgo=0 is the week ending on the latest Sunday (today on a Sunday). */
+    @GetMapping('/stats/weekly')
+    Map weekly(@RequestParam(defaultValue = '0') int weeksAgo) { stats.weekly(CurrentUser.id(), weeksAgo) }
 }
 
 @RestController
@@ -248,4 +259,33 @@ class AdminController {
 
     @GetMapping('/analytics')
     Map analytics(@RequestParam(defaultValue = '30') int days) { admin.requireAdmin(CurrentUser.id()); admin.analytics(days) }
+
+    @PostMapping('/users/{id}/premium')
+    Map grantPremium(@PathVariable Long id, @RequestBody Map body) {
+        admin.grantPremium(admin.requireAdmin(CurrentUser.id()), id, body.days)
+    }
+
+    @DeleteMapping('/users/{id}/premium')
+    Map revokePremium(@PathVariable Long id) { admin.revokePremium(admin.requireAdmin(CurrentUser.id()), id) }
+
+    @PostMapping('/users/{id}/disabled')
+    Map setDisabled(@PathVariable Long id, @RequestBody Map body) {
+        admin.setDisabled(admin.requireAdmin(CurrentUser.id()), id, body.disabled, body.reason)
+    }
+
+    @GetMapping(value = '/users.csv', produces = 'text/csv')
+    ResponseEntity<String> exportCsv(@RequestParam(required = false) String q) {
+        String csv = admin.exportCsv(admin.requireAdmin(CurrentUser.id()), q)
+        String name = "bheja-fry-users-${java.time.LocalDate.now()}.csv"
+        ResponseEntity.ok()
+            .header('Content-Disposition', "attachment; filename=\"${name}\"")
+            .header('Content-Type', 'text/csv; charset=utf-8')
+            .body('\uFEFF' + csv)   // BOM so Excel reads UTF-8 names correctly
+    }
+
+    @GetMapping('/actions')
+    Map actions(@RequestParam(defaultValue = '0') int page, @RequestParam(defaultValue = '50') int size) {
+        admin.requireAdmin(CurrentUser.id())
+        admin.actions(page, size)
+    }
 }

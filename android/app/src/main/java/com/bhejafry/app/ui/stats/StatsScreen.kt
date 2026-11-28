@@ -100,7 +100,7 @@ private fun skillColor(skill: String): Color = when (skill) {
 }
 
 @Composable
-fun StatsScreen() {
+fun StatsScreen(onWeekly: () -> Unit = {}) {
     val vm = appViewModel { StatsViewModel(it.cache, it.sync, it.offline) }
     val s by vm.state.collectAsStateWithLifecycle()
     OnResume { vm.load() }
@@ -109,12 +109,12 @@ fun StatsScreen() {
     when {
         s.loading && st == null -> LoadingState(text = "Counting your neurons...")
         st == null -> ErrorState(s.error ?: "No stats yet.", onRetry = { vm.load() })
-        else -> StatsContent(st, if (s.offline && s.updatedAt > 0) s.updatedAt else null)
+        else -> StatsContent(st, if (s.offline && s.updatedAt > 0) s.updatedAt else null, onWeekly)
     }
 }
 
 @Composable
-private fun StatsContent(st: Stats, offlineUpdatedAt: Long?) {
+private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Unit) {
     var showCategories by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
@@ -122,7 +122,10 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?) {
     ) {
         item {
             Column {
-                Text("Your stats", style = MaterialTheme.typography.headlineLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Your stats", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+                    androidx.compose.material3.OutlinedButton(onClick = onWeekly) { Text("📊 Weekly report") }
+                }
                 if (offlineUpdatedAt != null) {
                     Text(
                         "Offline, last updated " + android.text.format.DateUtils.getRelativeTimeSpanString(offlineUpdatedAt),
@@ -148,7 +151,7 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?) {
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile(Icons.Rounded.LocalFireDepartment, Saffron, "${st.streak}", "Day streak", Modifier.weight(1f))
+                StatTile(Icons.Rounded.LocalFireDepartment, Saffron, "${st.streak}", if (st.streakFreeze.usedThisWeek) "Streak · ❄️ used" else "Streak · ❄️ ready", Modifier.weight(1f))
                 StatTile(Icons.Rounded.EmojiEvents, Bheja.colors.gold, "${st.bestStreak}", "Best streak", Modifier.weight(1f))
                 StatTile(Icons.Rounded.SportsEsports, Bheja.colors.math, "${st.totalPlays}", "Games played", Modifier.weight(1f))
             }

@@ -82,6 +82,14 @@ class Repository(
 
     suspend fun updateName(name: String): Result<User> = call { updateMe(UpdateMeRequest(name.trim())) }.onSuccess { session.updateUser(it) }
 
+    suspend fun setReminders(update: RemindersUpdate): Result<User> =
+        call { setReminders(update) }.onSuccess { session.updateUser(it); onRemindersChanged?.invoke() }
+
+    /** Set by AppContainer: reschedules reminder checks after settings change. */
+    var onRemindersChanged: (() -> Unit)? = null
+
+    suspend fun weekly(weeksAgo: Int) = call { weekly(weeksAgo) }
+
     suspend fun refreshMe(): Result<User> = call { me() }.onSuccess { session.updateUser(it) }
 
     suspend fun setGoals(goals: List<String>, adhdMode: Boolean): Result<User> =

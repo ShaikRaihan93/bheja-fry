@@ -1,5 +1,8 @@
 package com.bhejafry.app.ui.components
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -88,7 +91,7 @@ fun ProgressRing(
 }
 
 @Composable
-fun StreakChip(streak: Int, modifier: Modifier = Modifier) {
+fun StreakChip(streak: Int, modifier: Modifier = Modifier, frozen: Boolean = false) {
     val lit = streak > 0
     Surface(
         modifier = modifier,
@@ -103,6 +106,8 @@ fun StreakChip(streak: Int, modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.width(4.dp))
             Text("$streak", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+            // ❄️ = this week's streak freeze was used (one missed day forgiven)
+            if (frozen) Text(" ❄️", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { contentDescription = "Streak freeze used this week" })
         }
     }
 }

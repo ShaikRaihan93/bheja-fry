@@ -30,10 +30,15 @@ class UserService {
 
     /** Every sign-in path ends here: stamp last login, then issue the JWT. */
     private String issueFor(User u) {
+        if (u.disabled) throw disabledError()
         u.lastLoginAt = java.time.Instant.now()
         u.lastSeenAt = u.lastLoginAt
         users.save(u)
         jwt.issue(u)
+    }
+
+    static ApiException disabledError() {
+        new ApiException(HttpStatus.FORBIDDEN, 'ACCOUNT_DISABLED', 'This account has been disabled. Please contact support.')
     }
 
     boolean isAdmin(User u) { u.role == 'ADMIN' || (u.email && u.email.toLowerCase() in props.admin.emailSet()) }
@@ -116,12 +121,43 @@ class UserService {
         view(users.save(u))
     }
 
+    static final java.util.regex.Pattern HHMM = ~/^([01]\d|2[0-3]):[0-5]\d$/
+
+    static Map reminders(User u) {
+        [daily: u.reminderDaily, time: u.reminderTime, streak: u.reminderStreak, weekly: u.reminderWeekly,
+         quietStart: u.quietStart, quietEnd: u.quietEnd]
+    }
+
+    /** Partial update: only the fields present are changed; wrong types or times are a 400. */
+    @Transactional
+    Map setReminders(Long userId, Map body) {
+        User u = get(userId)
+        def bool = { String k -> 
+            def v = body[k]
+            if (!(v instanceof Boolean)) throw ApiException.badRequest("${k} must be true or false.".toString())
+            v as boolean
+        }
+        def time = { String k ->
+            def v = body[k]
+            if (!(v instanceof String) || !(v ==~ HHMM)) throw ApiException.badRequest("${k} must be a time like 09:00.".toString())
+            v as String
+        }
+        if (body.containsKey('daily')) u.reminderDaily = bool('daily')
+        if (body.containsKey('streak')) u.reminderStreak = bool('streak')
+        if (body.containsKey('weekly')) u.reminderWeekly = bool('weekly')
+        if (body.containsKey('time')) u.reminderTime = time('time')
+        if (body.containsKey('quietStart')) u.quietStart = time('quietStart')
+        if (body.containsKey('quietEnd')) u.quietEnd = time('quietEnd')
+        view(users.save(u))
+    }
+
     Map view(User u) {
         Map s = stats.summary(u.id)
         [
             id: u.id, name: u.name, email: u.email, phone: u.phone, authMethods: u.authMethods(),
             premium: u.premium, premiumUntil: u.premiumUntil?.toString(),
-            streak: s.streak, bestStreak: s.bestStreak, bhejaScore: s.bhejaScore,
+            streak: s.streak, bestStreak: s.bestStreak, streakFreeze: s.streakFreeze, bhejaScore: s.bhejaScore,
+            reminders: reminders(u),
             goals: u.goalList(), adhdMode: u.adhdMode, onboarded: u.goals != null, admin: isAdmin(u),
         ]
     }

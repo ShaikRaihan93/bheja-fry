@@ -167,6 +167,8 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
             }
         }
 
+        RemindersSection(user.reminders, offline)
+
         WellbeingNote()
 
         Surface(

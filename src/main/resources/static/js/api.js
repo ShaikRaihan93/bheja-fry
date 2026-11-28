@@ -17,6 +17,9 @@ export async function api(path, { method, body } = {}) {
     const e = new Error(data.message || 'Request failed');
     e.status = res.status; e.code = data.error;
     if (res.status === 401 && token) { setToken(null); window.dispatchEvent(new Event('bf:logout')); }
+    if (res.status === 403 && data.error === 'ACCOUNT_DISABLED' && token) {
+      setToken(null); window.dispatchEvent(new CustomEvent('bf:logout', { detail: { message: data.message } }));
+    }
     throw e;
   }
   return data;

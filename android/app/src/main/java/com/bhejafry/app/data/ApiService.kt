@@ -4,6 +4,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Query
 
 interface ApiService {
@@ -21,6 +22,8 @@ interface ApiService {
     @GET("api/games") suspend fun games(): List<Game>
     @GET("api/daily") suspend fun daily(): Daily
     @GET("api/stats") suspend fun stats(): Stats
+    @GET("api/stats/weekly") suspend fun weekly(@Query("weeksAgo") weeksAgo: Int): WeeklyReport
+    @PUT("api/me/reminders") suspend fun setReminders(@Body body: RemindersUpdate): User
     @GET("api/daily/upcoming") suspend fun upcoming(@Query("days") days: Int): List<UpcomingDay>
 
     @POST("api/sync/plays") suspend fun syncPlays(@Body body: SyncPlaysRequest): SyncPlaysResponse

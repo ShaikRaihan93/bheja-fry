@@ -45,6 +45,7 @@ import com.bhejafry.app.ui.play.PlayScreen
 import com.bhejafry.app.ui.premium.PremiumScreen
 import com.bhejafry.app.ui.profile.ProfileScreen
 import com.bhejafry.app.ui.stats.StatsScreen
+import com.bhejafry.app.ui.stats.WeeklyScreen
 
 object Routes {
     const val SPLASH = "splash"
@@ -55,6 +56,7 @@ object Routes {
     const val MAIN = "main"
     const val PLAY = "play/{gameId}"
     const val PREMIUM = "premium"
+    const val WEEKLY = "weekly"
 
     fun goals(edit: Boolean) = "goals?edit=$edit"
     fun play(gameId: String) = "play/$gameId"
@@ -79,6 +81,16 @@ fun BhejaRoot() {
                 nav.navigate(Routes.goals(false)) { popUpTo(nav.graph.id) { inclusive = true } }
             }
         }
+    }
+
+    // Notification tap ("weekly"): open the report once the user is signed in and on the main screen.
+    val pendingOpen by c.pendingOpen.collectAsStateWithLifecycle()
+    val backStack by nav.currentBackStackEntryAsState()
+    LaunchedEffect(pendingOpen, backStack?.destination?.route, auth) {
+        if (pendingOpen == null || auth !is AuthState.LoggedIn) return@LaunchedEffect
+        if (backStack?.destination?.route != Routes.MAIN) return@LaunchedEffect
+        if (pendingOpen == "weekly") nav.navigate(Routes.WEEKLY)
+        c.pendingOpen.value = null
     }
 
     NavHost(navController = nav, startDestination = Routes.SPLASH) {
@@ -132,6 +144,7 @@ fun BhejaRoot() {
                 onPlay = { nav.navigate(Routes.play(it)) },
                 onPremium = { nav.navigate(Routes.PREMIUM) },
                 onEditGoals = { nav.navigate(Routes.goals(true)) },
+                onWeekly = { nav.navigate(Routes.WEEKLY) },
             )
         }
         composable(Routes.PLAY, arguments = listOf(navArgument("gameId") { type = NavType.StringType })) { entry ->
@@ -144,6 +157,9 @@ fun BhejaRoot() {
         composable(Routes.PREMIUM) {
             PremiumScreen(onBack = { nav.popBackStack() })
         }
+        composable(Routes.WEEKLY) {
+            WeeklyScreen(onBack = { nav.popBackStack() })
+        }
     }
 }
 
@@ -155,7 +171,7 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 }
 
 @Composable
-private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEditGoals: () -> Unit) {
+private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEditGoals: () -> Unit, onWeekly: () -> Unit) {
     val tabs = rememberNavController()
     val offline by LocalContext.current.container.offline.collectAsStateWithLifecycle()
     val current by tabs.currentBackStackEntryAsState()
@@ -189,6 +205,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
                     onPlay = onPlay,
                     onPremium = onPremium,
                     onSeeAll = { cat -> tabs.goTo(if (cat == null) "games" else "games?cat=$cat") },
+                    onWeekly = onWeekly,
                 )
             }
             composable(
@@ -197,7 +214,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
             ) { entry ->
                 GamesScreen(initialCategory = entry.arguments?.getString("cat"), onPlay = onPlay, onPremium = onPremium)
             }
-            composable(Tab.STATS.route) { StatsScreen() }
+            composable(Tab.STATS.route) { StatsScreen(onWeekly = onWeekly) }
             composable(Tab.PROFILE.route) { ProfileScreen(onPremium = onPremium, onEditGoals = onEditGoals) }
         }
       }
