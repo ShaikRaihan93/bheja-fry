@@ -22,13 +22,50 @@ data class AuthUiState(
     val formError: String? = null,
     val loading: Boolean = false,
     val signedIn: User? = null,
+    /** From GET /api/auth/config; null = hide the Google button. */
+    val googleClientId: String? = null,
+    val phoneEnabled: Boolean = true,
+    val googleLoading: Boolean = false,
 )
 
 class AuthViewModel(private val repo: Repository) : ViewModel() {
     private val _state = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 
-    fun toggleMode() = _state.update { AuthUiState(registerMode = !it.registerMode, email = it.email) }
+    init { loadConfig() }
+
+    fun loadConfig() {
+        viewModelScope.launch {
+            repo.authConfig().onSuccess { cfg ->
+                _state.update { it.copy(googleClientId = cfg.googleClientId?.takeIf { id -> id.isNotBlank() }, phoneEnabled = cfg.phoneOtp) }
+            }
+        }
+    }
+
+    fun setError(msg: String?) = _state.update { it.copy(formError = msg, googleLoading = false) }
+    fun setGoogleLoading(on: Boolean) = _state.update { it.copy(googleLoading = on, formError = null) }
+
+    fun signInWithGoogle(idToken: String) {
+        _state.update { it.copy(googleLoading = true, formError = null) }
+        viewModelScope.launch {
+            repo.googleSignIn(idToken)
+                .onSuccess { user -> _state.update { it.copy(googleLoading = false, signedIn = user) } }
+                .onFailure { e ->
+                    val err = e as? com.bhejafry.app.data.ApiException
+                    val msg = when {
+                        err?.isNetwork == true -> com.bhejafry.app.data.serverUnreachableMessage("Signing in with Google")
+                        err?.code == "GOOGLE_INVALID" -> "Google couldn't confirm that account. Please try again."
+                        err?.code == "GOOGLE_DISABLED" -> "Google sign-in isn't switched on for this server yet."
+                        else -> e.message ?: "Google sign-in failed."
+                    }
+                    _state.update { it.copy(googleLoading = false, formError = msg) }
+                }
+        }
+    }
+
+    fun toggleMode() = _state.update {
+        AuthUiState(registerMode = !it.registerMode, email = it.email, googleClientId = it.googleClientId, phoneEnabled = it.phoneEnabled)
+    }
     fun onName(v: String) = _state.update { it.copy(name = v, nameError = null, formError = null) }
     fun onEmail(v: String) = _state.update { it.copy(email = v, emailError = null, formError = null) }
     fun onPassword(v: String) = _state.update { it.copy(password = v, passwordError = null, formError = null) }
@@ -58,7 +95,7 @@ class AuthViewModel(private val repo: Repository) : ViewModel() {
                 .onSuccess { user -> _state.update { it.copy(loading = false, signedIn = user) } }
                 .onFailure { e ->
                     val msg = if ((e as? com.bhejafry.app.data.ApiException)?.code == "NETWORK")
-                        "Can't reach the Bheja Fry server at ${com.bhejafry.app.BuildConfig.BASE_URL}. Check you're on the same Wi-Fi as the server (or online). ${if (s.registerMode) "Creating an account" else "Logging in"} needs the server once; after that Bheja Fry works offline."
+                        com.bhejafry.app.data.serverUnreachableMessage(if (s.registerMode) "Creating an account" else "Logging in")
                     else e.message ?: "Something went wrong"
                     _state.update { it.copy(loading = false, formError = msg) }
                 }

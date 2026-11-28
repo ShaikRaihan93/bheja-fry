@@ -30,6 +30,19 @@ compileSdk/targetSdk 33, minSdk 24.
 On a physical device, either use `adb reverse tcp:9087 tcp:9087` and set the debug BASE_URL to
 `http://localhost:9087`, or point it at your machine's LAN IP.
 
+## Sign in with Google / phone (docs/AUTH_SSO.md)
+
+- The auth screen reads `GET /api/auth/config`. "Continue with Google" only appears when it returns a
+  `googleClientId`; "Continue with phone" when `phoneOtp` is true.
+- **Google:** Play services `GoogleSignIn` (`play-services-auth` 20.7.0; Credential Manager needs compileSdk 34)
+  with `requestIdToken(<web client id from config>)` → `POST /api/auth/google`. Needs an **Android OAuth client**
+  in the same Google Cloud project with package `com.bhejafry.app` and this build's signing SHA-1, otherwise
+  Google returns DEVELOPER_ERROR (10) and the app says the Google client isn't set up for this build yet.
+  Debug SHA-1: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android`.
+- **Phone:** +91 number → `POST /api/auth/otp/request` → 6-digit code (SMS autofill hint, resend countdown,
+  dev-mode code hint) → `POST /api/auth/otp/verify`; new numbers are asked for a name (`NAME_REQUIRED`).
+- Profile shows the phone number and sign-in methods, and lets users edit their name (`PATCH /api/me`).
+
 ## Offline play (docs/OFFLINE.md)
 
 - **Games ship in the APK.** The `copyWebAssets` Gradle task (runs before every build) syncs

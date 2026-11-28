@@ -29,8 +29,8 @@ android {
         applicationId = "com.bhejafry.app"
         minSdk = 24
         targetSdk = 33
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
         vectorDrawables { useSupportLibrary = true }
     }
 
@@ -96,4 +96,6 @@ dependencies {
     implementation("com.jakewharton.retrofit:retrofit2-kotlinx-serialization-converter:1.0.0")
 
     implementation("com.android.billingclient:billing-ktx:6.0.1")
+    // Google Sign-In (Play services). Credential Manager needs compileSdk 34, so we use the classic API.
+    implementation("com.google.android.gms:play-services-auth:20.7.0")
 }

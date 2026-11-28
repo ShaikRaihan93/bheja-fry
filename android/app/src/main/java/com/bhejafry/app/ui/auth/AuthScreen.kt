@@ -1,6 +1,29 @@
 package com.bhejafry.app.ui.auth
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
+import com.bhejafry.app.R
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.common.api.CommonStatusCodes
+import com.google.android.gms.common.api.ApiException as GmsApiException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,9 +77,41 @@ import com.bhejafry.app.ui.components.BrandMark
 import com.bhejafry.app.ui.nav.appViewModel
 
 @Composable
-fun AuthScreen(onAuthenticated: (User) -> Unit) {
+fun AuthScreen(onAuthenticated: (User) -> Unit, onPhone: () -> Unit) {
     val vm = appViewModel { AuthViewModel(it.repository) }
     val s by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    val googleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_CANCELED && result.data == null) {
+            vm.setError(null)   // user backed out: not an error
+            return@rememberLauncherForActivityResult
+        }
+        try {
+            val account = GoogleSignIn.getSignedInAccountFromIntent(result.data).getResult(GmsApiException::class.java)
+            val token = account?.idToken
+            if (token.isNullOrBlank()) vm.setError("Google didn't return a sign-in token: the Google client isn't set up for this build yet.")
+            else vm.signInWithGoogle(token)
+        } catch (e: GmsApiException) {
+            vm.setError(googleErrorMessage(e.statusCode))
+        }
+    }
+
+    fun startGoogle() {
+        val clientId = s.googleClientId ?: return
+        if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) != ConnectionResult.SUCCESS) {
+            vm.setError("Google sign-in needs Google Play services, which this device doesn't have. Use email or phone instead.")
+            return
+        }
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken(clientId)
+            .requestEmail()
+            .build()
+        val client = GoogleSignIn.getClient(context, gso)
+        vm.setGoogleLoading(true)
+        // Sign out of any previous Google session first so the account chooser always appears.
+        client.signOut().addOnCompleteListener { googleLauncher.launch(client.signInIntent) }
+    }
     val focus = LocalFocusManager.current
     var showPassword by rememberSaveable { mutableStateOf(false) }
 
@@ -152,6 +207,70 @@ fun AuthScreen(onAuthenticated: (User) -> Unit) {
                     Text(if (s.registerMode) "Log in" else "Create account", fontWeight = FontWeight.Bold)
                 }
             }
+
+            if (s.googleClientId != null || s.phoneEnabled) {
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Divider(Modifier.weight(1f))
+                    Text("  or  ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Divider(Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+            if (s.googleClientId != null) {
+                GoogleButton(onClick = ::startGoogle, loading = s.googleLoading, enabled = !s.loading)
+                Spacer(Modifier.height(12.dp))
+            }
+            if (s.phoneEnabled) {
+                OutlinedButton(
+                    onClick = onPhone,
+                    enabled = !s.loading && !s.googleLoading,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(50),
+                ) {
+                    Icon(Icons.Rounded.PhoneAndroid, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text("Continue with phone", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}
+
+private fun googleErrorMessage(code: Int): String? = when (code) {
+    GoogleSignInStatusCodes.SIGN_IN_CANCELLED -> null
+    CommonStatusCodes.DEVELOPER_ERROR ->
+        "Google sign-in isn't set up for this build yet (the Google client doesn't match this app's signing key). Use email or phone for now."
+    CommonStatusCodes.NETWORK_ERROR -> "Couldn't reach Google. Check your internet connection and try again."
+    GoogleSignInStatusCodes.SIGN_IN_CURRENTLY_IN_PROGRESS -> null
+    else -> "Google sign-in didn't work (code $code). Please try again, or use email or phone."
+}
+
+/** Google-branded button: white background, standard "G" mark, "Continue with Google". */
+@Composable
+private fun GoogleButton(onClick: () -> Unit, loading: Boolean, enabled: Boolean) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled && !loading,
+        modifier = Modifier.fillMaxWidth().height(52.dp),
+        shape = RoundedCornerShape(50),
+        color = Color.White,
+        border = BorderStroke(1.dp, Color(0xFF747775)),
+    ) {
+        Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            if (loading) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF4285F4))
+            } else {
+                Image(painterResource(R.drawable.ic_google_g), contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                "Continue with Google",
+                color = Color(0xFF1F1F1F),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                fontFamily = FontFamily.SansSerif,
+            )
         }
     }
 }

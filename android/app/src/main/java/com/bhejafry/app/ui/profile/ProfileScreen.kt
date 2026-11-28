@@ -19,6 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Logout
@@ -65,6 +70,7 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
     val offline by c.offline.collectAsStateWithLifecycle()
     val user = (auth as? AuthState.LoggedIn)?.user ?: return
     var confirmLogout by remember { mutableStateOf(false) }
+    var editName by remember { mutableStateOf(false) }
     var adhdSaving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -87,7 +93,9 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(user.name.ifBlank { "Bheja buddy" }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(user.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                listOfNotNull(user.email?.takeIf { it.isNotBlank() }, user.phone?.takeIf { it.isNotBlank() }?.let(::prettyPhone)).forEach { line ->
+                    Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
 
@@ -114,6 +122,15 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
                 }
                 if (!user.premium) Text("Upgrade", style = MaterialTheme.typography.labelLarge, color = Saffron)
             }
+        }
+
+        // Account
+        Group {
+            SettingRow(Icons.Rounded.Edit, "Name", subtitle = user.name.ifBlank { "Not set" }, onClick = if (offline) null else ({ editName = true })) {
+                if (offline) Text("Needs internet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else Text("Edit", style = MaterialTheme.typography.labelLarge, color = Saffron)
+            }
+            SettingRow(Icons.Rounded.Key, "Sign-in methods", subtitle = authMethodsLabel(user.authMethods)) { }
         }
 
         // Goals
@@ -165,6 +182,15 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
         Spacer(Modifier.height(8.dp))
     }
 
+    if (editName) {
+        EditNameDialog(
+            initial = user.name,
+            onDismiss = { editName = false },
+            onSave = { newName, done -> scope.launch { done(c.repository.updateName(newName).exceptionOrNull()?.message) } },
+            onSaved = { editName = false },
+        )
+    }
+
     if (confirmLogout) {
         AlertDialog(
             onDismissRequest = { confirmLogout = false },
@@ -178,6 +204,55 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Stay") } },
         )
     }
+}
+
+private fun prettyPhone(e164: String): String {
+    val d = e164.removePrefix("+91")
+    return if (e164.startsWith("+91") && d.length == 10) "+91 ${d.take(5)} ${d.drop(5)}" else e164
+}
+
+private fun authMethodsLabel(methods: List<String>): String =
+    methods.map {
+        when (it.lowercase()) {
+            "password" -> "Email & password"
+            "google" -> "Google"
+            "phone" -> "Phone (OTP)"
+            else -> it.replaceFirstChar { c -> c.uppercase() }
+        }
+    }.ifEmpty { listOf("Email & password") }.joinToString(" · ")
+
+@Composable
+private fun EditNameDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onSave: (String, (String?) -> Unit) -> Unit,
+    onSaved: () -> Unit,
+) {
+    var name by remember { mutableStateOf(initial) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        title = { Text("Edit name") },
+        text = {
+            OutlinedTextField(
+                value = name, onValueChange = { name = it.take(60); error = null },
+                label = { Text("Name") }, singleLine = true, isError = error != null,
+                supportingText = error?.let { e -> { Text(e) } },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                enabled = name.isNotBlank() && !saving,
+                onClick = {
+                    saving = true
+                    onSave(name) { err -> saving = false; if (err == null) onSaved() else error = err }
+                },
+            ) { Text(if (saving) "Saving..." else "Save", fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") } },
+    )
 }
 
 @Composable

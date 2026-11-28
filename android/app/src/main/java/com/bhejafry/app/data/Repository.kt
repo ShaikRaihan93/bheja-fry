@@ -7,7 +7,19 @@ import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 import java.io.IOException
 
-class ApiException(val code: String?, override val message: String, val status: Int = 0) : Exception(message)
+class ApiException(
+    val code: String?,
+    override val message: String,
+    val status: Int = 0,
+    val attemptsLeft: Int? = null,
+    val retryInSec: Int? = null,
+) : Exception(message) {
+    val isNetwork: Boolean get() = code == "NETWORK"
+}
+
+/** Shared "server unreachable" text for flows that need the server (login, Google, phone OTP). */
+fun serverUnreachableMessage(what: String): String =
+    "Can't reach the Bheja Fry server at ${com.bhejafry.app.BuildConfig.BASE_URL}. Check you're on the same Wi-Fi as the server (or online). $what needs the server once; after that Bheja Fry works offline."
 
 class Repository(
     private val api: ApiService,
@@ -41,7 +53,7 @@ class Repository(
             e.code() >= 500 -> "The Bheja kitchen is having a moment (${e.code()}). Try again shortly."
             else -> "Something went wrong (${e.code()})."
         }
-        Result.failure(ApiException(body?.error, msg, e.code()))
+        Result.failure(ApiException(body?.error, msg, e.code(), body?.attemptsLeft, body?.retryInSec))
     } catch (e: IOException) {
         _reachable.value = false
         Result.failure(ApiException("NETWORK", "Can't reach the Bheja Fry server. Check your connection and try again."))
@@ -56,6 +68,19 @@ class Repository(
 
     suspend fun register(name: String, email: String, password: String): Result<User> =
         call { register(RegisterRequest(name.trim(), email.trim(), password)) }.map { session.signIn(it.token, it.user); onChanged?.invoke(); it.user }
+
+    suspend fun authConfig() = call { authConfig() }
+
+    suspend fun googleSignIn(idToken: String): Result<User> =
+        call { google(GoogleAuthRequest(idToken)) }.map { session.signIn(it.token, it.user); onChanged?.invoke(); it.user }
+
+    suspend fun otpRequest(phone: String) = call { otpRequest(OtpRequest(phone)) }
+
+    suspend fun otpVerify(phone: String, code: String, name: String?): Result<User> =
+        call { otpVerify(OtpVerifyRequest(phone, code, name?.trim()?.ifBlank { null })) }
+            .map { session.signIn(it.token, it.user); onChanged?.invoke(); it.user }
+
+    suspend fun updateName(name: String): Result<User> = call { updateMe(UpdateMeRequest(name.trim())) }.onSuccess { session.updateUser(it) }
 
     suspend fun refreshMe(): Result<User> = call { me() }.onSuccess { session.updateUser(it) }
 

@@ -35,6 +35,7 @@ import com.bhejafry.app.container
 import com.bhejafry.app.data.AuthState
 import com.bhejafry.app.ui.auth.AuthScreen
 import com.bhejafry.app.ui.auth.GoalsScreen
+import com.bhejafry.app.ui.auth.PhoneAuthScreen
 import com.bhejafry.app.ui.components.OfflineBanner
 import com.bhejafry.app.ui.games.GamesScreen
 import com.bhejafry.app.ui.home.HomeScreen
@@ -49,6 +50,7 @@ object Routes {
     const val SPLASH = "splash"
     const val ONBOARDING = "onboarding"
     const val AUTH = "auth"
+    const val PHONE = "phone"
     const val GOALS = "goals?edit={edit}"
     const val MAIN = "main"
     const val PLAY = "play/{gameId}"
@@ -57,7 +59,7 @@ object Routes {
     fun goals(edit: Boolean) = "goals?edit=$edit"
     fun play(gameId: String) = "play/$gameId"
 
-    val signedOutRoutes = setOf(SPLASH, ONBOARDING, AUTH)
+    val signedOutRoutes = setOf(SPLASH, ONBOARDING, AUTH, PHONE)
 }
 
 @Composable
@@ -92,11 +94,24 @@ fun BhejaRoot() {
             })
         }
         composable(Routes.AUTH) {
-            AuthScreen(onAuthenticated = { user ->
-                nav.navigate(if (user.onboarded) Routes.MAIN else Routes.goals(false)) {
-                    popUpTo(Routes.AUTH) { inclusive = true }
-                }
-            })
+            AuthScreen(
+                onAuthenticated = { user ->
+                    nav.navigate(if (user.onboarded) Routes.MAIN else Routes.goals(false)) {
+                        popUpTo(Routes.AUTH) { inclusive = true }
+                    }
+                },
+                onPhone = { nav.navigate(Routes.PHONE) },
+            )
+        }
+        composable(Routes.PHONE) {
+            PhoneAuthScreen(
+                onAuthenticated = { user ->
+                    nav.navigate(if (user.onboarded) Routes.MAIN else Routes.goals(false)) {
+                        popUpTo(nav.graph.id) { inclusive = true }
+                    }
+                },
+                onBack = { nav.popBackStack() },
+            )
         }
         composable(
             Routes.GOALS,

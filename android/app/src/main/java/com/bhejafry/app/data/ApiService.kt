@@ -2,6 +2,7 @@ package com.bhejafry.app.data
 
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Query
 
@@ -9,6 +10,12 @@ interface ApiService {
     @POST("api/auth/register") suspend fun register(@Body body: RegisterRequest): AuthResponse
     @POST("api/auth/login") suspend fun login(@Body body: LoginRequest): AuthResponse
     @GET("api/me") suspend fun me(): User
+    @PATCH("api/me") suspend fun updateMe(@Body body: UpdateMeRequest): User
+
+    @GET("api/auth/config") suspend fun authConfig(): AuthConfig
+    @POST("api/auth/google") suspend fun google(@Body body: GoogleAuthRequest): AuthResponse
+    @POST("api/auth/otp/request") suspend fun otpRequest(@Body body: OtpRequest): OtpRequestResponse
+    @POST("api/auth/otp/verify") suspend fun otpVerify(@Body body: OtpVerifyRequest): AuthResponse
     @POST("api/me/goals") suspend fun setGoals(@Body body: GoalsRequest): User
 
     @GET("api/games") suspend fun games(): List<Game>
