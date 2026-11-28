@@ -182,3 +182,137 @@ export function keyboard(container, opts = {}) {
 }
 
 export function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+
+// ---------------- custom dropdown ----------------
+let ddSeq = 0;
+const svgIcon = (d) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2.5'); s.setAttribute('stroke-linecap', 'round');
+  s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d); s.append(p); return s; };
+
+/**
+ * Styled, accessible dropdown. Use this instead of a native <select> everywhere (web app and games).
+ * dropdown({ options: [{ value, label, icon?, hint?, disabled? }], value, onChange(value, option), placeholder, ariaLabel, block, align: 'right' })
+ * returns { el, value (get/set), setOptions(options), open(), close(), destroy() }
+ * Keyboard: Enter/Space/↓ open · ↑/↓ move · Home/End · type a letter to jump · Enter/Space choose · Esc/Tab close.
+ */
+export function dropdown(opts = {}) {
+  const id = `bf-dd-${++ddSeq}`;
+  let options = opts.options || [];
+  let value = opts.value ?? null;
+  let active = -1;
+  let typed = '', typedAt = 0;
+  const onChange = opts.onChange || (() => {});
+
+  const labelEl = el('span', { class: 'bf-dd-label' });
+  const icoEl = el('span', { class: 'bf-dd-ico', 'aria-hidden': 'true' });
+  const btn = el('button', { type: 'button', class: 'bf-dd-btn', id: `${id}-btn`, 'aria-haspopup': 'listbox', 'aria-expanded': 'false',
+    'aria-controls': `${id}-menu`, 'aria-label': opts.ariaLabel || null }, icoEl, labelEl, svgIcon('M6 9l6 6 6-6'));
+  btn.lastChild.classList.add('bf-dd-chev');
+  const menu = el('ul', { class: 'bf-dd-menu', id: `${id}-menu`, role: 'listbox', tabindex: '-1', hidden: true, 'aria-labelledby': `${id}-btn` });
+  const root = el('div', { class: 'bf-dd' + (opts.block ? ' block' : '') + (opts.align === 'right' ? ' align-right' : '') }, btn, menu);
+
+  const selectedIndex = () => options.findIndex((o) => o.value === value);
+  function renderButton() {
+    const o = options[selectedIndex()];
+    icoEl.textContent = o?.icon || '';
+    icoEl.hidden = !o?.icon;
+    labelEl.replaceChildren(o ? o.label : el('span', { class: 'bf-dd-placeholder' }, opts.placeholder || 'Select…'));
+  }
+  function renderMenu() {
+    menu.replaceChildren(...options.map((o, i) => el('li', {
+      class: 'bf-dd-opt' + (i === active ? ' active' : ''), id: `${id}-opt-${i}`, role: 'option',
+      'aria-selected': String(o.value === value), 'aria-disabled': o.disabled ? 'true' : null,
+      onpointerdown: (e) => e.preventDefault(),            // keep focus on the button
+      onclick: () => choose(i), onpointermove: () => setActive(i, false),
+    }, o.icon ? el('span', { class: 'bf-dd-ico', 'aria-hidden': 'true' }, o.icon) : null,
+      el('span', { class: 'bf-dd-text' }, o.label, o.hint ? el('small', {}, o.hint) : null),
+      (() => { const c = svgIcon('M5 12l5 5L20 7'); c.classList.add('bf-dd-check'); return c; })())));
+  }
+  function setActive(i, scroll = true) {
+    if (i < 0 || i >= options.length) return;
+    active = i;
+    menu.querySelectorAll('.bf-dd-opt').forEach((n, k) => n.classList.toggle('active', k === i));
+    btn.setAttribute('aria-activedescendant', `${id}-opt-${i}`);
+    if (scroll) menu.children[i]?.scrollIntoView({ block: 'nearest' });
+  }
+  const isOpen = () => !menu.hidden;
+  function open() {
+    if (isOpen()) return;
+    active = Math.max(0, selectedIndex());
+    renderMenu();
+    menu.hidden = false;
+    root.classList.add('open');
+    btn.setAttribute('aria-expanded', 'true');
+    // open upwards when there isn't room below
+    const r = btn.getBoundingClientRect();
+    // fixed bottom bars (e.g. the mobile tab bar) mark themselves with data-bf-bottom-bar; don't open behind them
+    const bar = [...document.querySelectorAll('[data-bf-bottom-bar]')].find((b) => b.offsetHeight && getComputedStyle(b).display !== 'none');
+    const bottomEdge = bar ? Math.min(window.innerHeight, bar.getBoundingClientRect().top) : window.innerHeight;
+    const below = bottomEdge - r.bottom, needed = Math.min(280, menu.scrollHeight) + 12;
+    root.classList.toggle('up', below < needed && r.top > below);
+    setActive(active);
+    document.addEventListener('pointerdown', onOutside, true);
+  }
+  function close() {
+    if (!isOpen()) return;
+    menu.hidden = true;
+    root.classList.remove('open', 'up');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.removeAttribute('aria-activedescendant');
+    document.removeEventListener('pointerdown', onOutside, true);
+  }
+  function choose(i) {
+    const o = options[i];
+    if (!o || o.disabled) return;
+    const changed = o.value !== value;
+    value = o.value;
+    renderButton();
+    close();
+    btn.focus();
+    if (changed) onChange(value, o);
+  }
+  function move(delta) {
+    if (!options.length) return;
+    let i = active;
+    for (let n = 0; n < options.length; n++) {
+      i = (i + delta + options.length) % options.length;
+      if (!options[i].disabled) break;
+    }
+    setActive(i);
+  }
+  const onOutside = (e) => { if (!root.contains(e.target)) close(); };
+
+  btn.addEventListener('click', () => (isOpen() ? close() : open()));
+  btn.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (!isOpen()) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(k)) { e.preventDefault(); open(); }
+      return;
+    }
+    if (k === 'ArrowDown') { e.preventDefault(); move(1); }
+    else if (k === 'ArrowUp') { e.preventDefault(); move(-1); }
+    else if (k === 'Home') { e.preventDefault(); setActive(0); }
+    else if (k === 'End') { e.preventDefault(); setActive(options.length - 1); }
+    else if (k === 'Enter' || k === ' ') { e.preventDefault(); choose(active); }
+    else if (k === 'Escape') { e.preventDefault(); close(); }
+    else if (k === 'Tab') close();
+    else if (k.length === 1 && /\S/.test(k)) {
+      const now = Date.now();
+      typed = (now - typedAt > 700 ? '' : typed) + k.toLowerCase();
+      typedAt = now;
+      const i = options.findIndex((o) => !o.disabled && String(o.label).toLowerCase().startsWith(typed));
+      if (i >= 0) setActive(i);
+    }
+  });
+
+  renderButton();
+  return {
+    el: root,
+    get value() { return value; },
+    set value(v) { value = v; renderButton(); if (isOpen()) renderMenu(); },
+    setOptions(next) { options = next || []; renderButton(); if (isOpen()) renderMenu(); },
+    open, close,
+    destroy() { close(); root.remove(); },
+  };
+}

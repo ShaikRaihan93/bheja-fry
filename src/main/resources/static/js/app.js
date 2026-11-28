@@ -1,6 +1,6 @@
 // Bheja Fry web app: hash router + views.
 import { api, getToken, setToken } from './api.js';
-import { el } from './game-kit.js';
+import { el, dropdown } from './game-kit.js';
 import { ring, radar, lineChart } from './charts.js';
 
 const app = document.getElementById('app');
@@ -75,7 +75,7 @@ function shell(active, content) {
         el('a', { class: 'avatar', href: '#/profile', title: 'Profile' }, (u.name || '?').charAt(0).toUpperCase())),
     )),
     el('main', { class: 'page' }, content),
-    el('nav', { class: 'tabbar' }, links.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, icon(k), label === 'Mind Kitchen' ? 'Mind' : label))),
+    el('nav', { class: 'tabbar', 'data-bf-bottom-bar': true }, links.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, icon(k), label === 'Mind Kitchen' ? 'Mind' : label))),
   );
 }
 
@@ -362,9 +362,11 @@ function viewProfile() {
   const u = state.user;
   let muted = false; try { muted = localStorage.getItem('bf_muted') === '1'; } catch (_) { /* ignore */ }
   let theme = ''; try { theme = localStorage.getItem('bf_theme') || ''; } catch (_) { /* ignore */ }
-  const themeSel = el('select', { style: { font: 'inherit', padding: '8px', borderRadius: '10px', border: '2px solid var(--bf-border)', background: 'var(--bf-surface)', color: 'var(--bf-text)' },
-    onchange: (e) => { try { e.target.value ? localStorage.setItem('bf_theme', e.target.value) : localStorage.removeItem('bf_theme'); } catch (_) { /* ignore */ } applyTheme(); } },
-    [['', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => el('option', { value: v, selected: v === theme }, l)));
+  const themeSel = dropdown({
+    ariaLabel: 'Theme', align: 'right', value: theme,
+    options: [{ value: '', label: 'System', icon: '💻' }, { value: 'light', label: 'Light', icon: '☀️' }, { value: 'dark', label: 'Dark', icon: '🌙' }],
+    onChange: (v) => { try { v ? localStorage.setItem('bf_theme', v) : localStorage.removeItem('bf_theme'); } catch (_) { /* ignore */ } applyTheme(); },
+  }).el;
   const goalsBox = el('div', { hidden: true });
   app.replaceChildren(shell('user', el('div', {},
     el('h1', { style: { marginBottom: '16px' } }, 'Profile'),

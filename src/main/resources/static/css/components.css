@@ -1,0 +1,38 @@
+/* Shared UI components for the web app and the game host. */
+
+/* ---------- custom dropdown (kit.dropdown) ---------- */
+.bf-dd { position: relative; display: inline-block; min-width: 160px; font-family: var(--bf-font-body); }
+.bf-dd.block { display: block; width: 100%; }
+.bf-dd-btn { appearance: none; width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 14px; min-height: 44px;
+  border: 2px solid var(--bf-border); border-radius: 12px; background: var(--bf-surface); color: var(--bf-text); font: inherit; font-weight: 600;
+  font-size: 15px; cursor: pointer; text-align: left; transition: border-color .15s, box-shadow .15s, background .15s; }
+.bf-dd-btn:hover { border-color: color-mix(in srgb, var(--bf-accent) 45%, var(--bf-border)); }
+.bf-dd-btn:focus-visible, .bf-dd.open .bf-dd-btn { outline: none; border-color: var(--bf-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bf-accent) 18%, transparent); }
+.bf-dd-btn .bf-dd-ico { font-size: 18px; line-height: 1; }
+.bf-dd-btn .bf-dd-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bf-dd-btn .bf-dd-placeholder { color: var(--bf-text-muted); font-weight: 500; }
+.bf-dd-chev { width: 18px; height: 18px; flex: none; color: var(--bf-text-muted); transition: transform .2s var(--bf-ease); }
+.bf-dd.open .bf-dd-chev { transform: rotate(180deg); color: var(--bf-accent); }
+
+.bf-dd-menu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 60; margin: 0; padding: 6px; list-style: none;
+  min-width: 100%; max-height: 280px; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bf-surface); border: 1px solid var(--bf-border); border-radius: 14px; box-shadow: var(--bf-shadow-lg);
+  transform-origin: top center; animation: bf-dd-in .16s var(--bf-ease); }
+.bf-dd.up .bf-dd-menu { top: auto; bottom: calc(100% + 6px); transform-origin: bottom center; }
+.bf-dd.align-right .bf-dd-menu { left: auto; right: 0; }
+.bf-dd-menu[hidden] { display: none; }
+.bf-dd-opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 44px; border-radius: 10px; cursor: pointer;
+  color: var(--bf-text); font-weight: 500; font-size: 15px; user-select: none; }
+.bf-dd-opt .bf-dd-ico { font-size: 18px; width: 22px; text-align: center; }
+.bf-dd-opt .bf-dd-text { flex: 1; min-width: 0; }
+.bf-dd-opt .bf-dd-text small { display: block; color: var(--bf-text-muted); font-size: 12px; font-weight: 500; line-height: 1.3; }
+.bf-dd-opt .bf-dd-check { width: 18px; height: 18px; color: var(--bf-accent); opacity: 0; flex: none; }
+.bf-dd-opt.active { background: var(--bf-surface-2); }
+.bf-dd-opt[aria-selected="true"] { color: var(--bf-accent); font-weight: 700; }
+.bf-dd-opt[aria-selected="true"] .bf-dd-check { opacity: 1; }
+.bf-dd-opt[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+
+@keyframes bf-dd-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+.bf-dd.up .bf-dd-menu { animation-name: bf-dd-in-up; }
+@keyframes bf-dd-in-up { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
