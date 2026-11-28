@@ -35,12 +35,16 @@ class SecurityConfig {
             .headers { h ->
                 h.frameOptions { it.sameOrigin() }
                 h.contentSecurityPolicy { it.policyDirectives(
-                    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-                    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; " +
-                    "connect-src 'self'; frame-ancestors 'self'; form-action 'self' https://checkout.stripe.com") }
+                    "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; " +
+                    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; " +
+                    "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' data: blob:; " +
+                    "frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; " +
+                    "frame-ancestors 'self'; form-action 'self' https://checkout.stripe.com") }
             }
             .authorizeHttpRequests { a ->
-                a.requestMatchers(HttpMethod.POST, '/api/auth/register', '/api/auth/login').permitAll()
+                a.requestMatchers(HttpMethod.POST, '/api/auth/register', '/api/auth/login', '/api/auth/google',
+                                  '/api/auth/otp/request', '/api/auth/otp/verify').permitAll()
+                 .requestMatchers(HttpMethod.GET, '/api/auth/config').permitAll()
                  .requestMatchers(HttpMethod.GET, '/api/billing/config').permitAll()
                  .requestMatchers(HttpMethod.POST, '/api/billing/stripe/webhook').permitAll()
                  .requestMatchers('/actuator/health').permitAll()

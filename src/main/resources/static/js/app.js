@@ -148,6 +148,145 @@ async function viewLanding() {
   ));
 }
 
+// ---------- sign in: email, Google, phone OTP ----------
+let authConfig = null;
+async function getAuthConfig() {
+  if (!authConfig) authConfig = await api('/auth/config').catch(() => ({ googleClientId: null, phoneOtp: false }));
+  return authConfig;
+}
+
+function signedIn(out) {
+  setToken(out.token); state.user = out.user;
+  const next = parseHash().query.get('next');
+  if (next && next.startsWith('/play.html')) { location.href = next; return; }
+  go(out.user.onboarded ? '#/home' : '#/welcome');
+}
+
+let gisLoading = null;
+function loadGoogleScript() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  gisLoading = gisLoading || new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+    sc.onload = resolve; sc.onerror = () => { gisLoading = null; reject(new Error('Could not load Google sign-in.')); };
+    document.head.append(sc);
+  });
+  return gisLoading;
+}
+
+async function mountGoogleButton(slot, err) {
+  const cfg = await getAuthConfig();
+  if (!cfg.googleClientId) { slot.remove(); return; }
+  try {
+    await loadGoogleScript();
+    window.google.accounts.id.initialize({
+      client_id: cfg.googleClientId,
+      callback: async ({ credential }) => {
+        err.hidden = true;
+        try { signedIn(await api('/auth/google', { body: { idToken: credential } })); }
+        catch (e) { err.textContent = e.message; err.hidden = false; }
+      },
+    });
+    slot.replaceChildren();
+    window.google.accounts.id.renderButton(slot, { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(360, slot.clientWidth || 360) });
+  } catch (e) {
+    slot.replaceChildren(el('p', { class: 'muted', style: { fontSize: '13px' } }, 'Google sign-in is unavailable right now.'));
+  }
+}
+
+function phoneFlow(back) {
+  const err = el('div', { class: 'form-error', hidden: true });
+  const hint = el('p', { class: 'muted', style: { fontSize: '13px', margin: '0 0 12px' } });
+  const box = el('div', {});
+  let phone = '', code = '', timer = 0;
+  const showErr = (m) => { err.textContent = m; err.hidden = !m; };
+
+  const stepPhone = () => {
+    clearInterval(timer); showErr('');
+    const input = el('input', { id: 'phone', type: 'tel', inputmode: 'numeric', autocomplete: 'tel-national', maxlength: 10, placeholder: '98765 43210', value: phone.replace(/^\+91/, ''),
+      style: { flex: '1', border: '0', outline: 'none', font: 'inherit', background: 'transparent', color: 'var(--bf-text)', minWidth: '0' },
+      oninput: (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); } });
+    const btn = el('button', { class: 'btn block', type: 'submit' }, 'Send code');
+    const form = el('form', { onsubmit: async (e) => {
+      e.preventDefault(); showErr(''); btn.disabled = true;
+      try {
+        const r = await api('/auth/otp/request', { body: { phone: input.value } });
+        phone = r.phone; stepCode(r);
+      } catch (ex) { showErr(ex.message); btn.disabled = false; }
+    } },
+      el('div', { class: 'field' }, el('label', { for: 'phone' }, 'Mobile number'),
+        el('div', { class: 'phone-field' }, el('span', { class: 'phone-cc' }, '🇮🇳 +91'), input)),
+      btn);
+    box.replaceChildren(form);
+    setTimeout(() => input.focus(), 50);
+  };
+
+  const stepCode = (r) => {
+    showErr(''); code = '';
+    const boxes = Array.from({ length: 6 }, (_, i) => el('input', { class: 'otp-box', inputmode: 'numeric', autocomplete: i === 0 ? 'one-time-code' : 'off',
+      maxlength: 6, 'aria-label': `Digit ${i + 1}` }));
+    const fill = (digits) => { digits.split('').slice(0, 6).forEach((d, i) => { boxes[i].value = d; }); refresh(); };
+    const verifyBtn = el('button', { class: 'btn block', type: 'button', style: { marginTop: '16px' }, disabled: true, onclick: () => verify() }, 'Verify & continue');
+    const refresh = () => { verifyBtn.disabled = boxes.map((b) => b.value).join('').length !== 6; };
+    const value = () => boxes.map((b) => b.value).join('');
+    const verify = async (name) => {
+      showErr('');
+      try { signedIn(await api('/auth/otp/verify', { body: { phone, code: value(), ...(name ? { name } : {}) } })); }
+      catch (ex) {
+        if (ex.code === 'NAME_REQUIRED') return stepName(value());
+        showErr(ex.message);
+        if (ex.code === 'OTP_INVALID') { boxes.forEach((b) => { b.value = ''; }); refresh(); boxes[0].focus(); }
+      }
+    };
+    boxes.forEach((b, i) => {
+      b.addEventListener('input', () => {
+        const d = b.value.replace(/\D/g, '');
+        if (d.length > 1) { fill(d); } else { b.value = d; if (d && i < 5) boxes[i + 1].focus(); }
+        refresh();
+        if (value().length === 6) verify();
+      });
+      b.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !b.value && i > 0) { boxes[i - 1].focus(); boxes[i - 1].value = ''; } });
+    });
+    const resend = el('button', { class: 'link-btn', type: 'button', disabled: true });
+    let left = r.resendInSec || 30;
+    const tick = () => { resend.textContent = left > 0 ? `Resend code in ${left}s` : 'Resend code'; resend.disabled = left > 0; left--; };
+    tick(); clearInterval(timer); timer = setInterval(() => { tick(); if (left < -1) clearInterval(timer); }, 1000);
+    resend.onclick = async () => {
+      try { const again = await api('/auth/otp/request', { body: { phone } }); left = again.resendInSec || 30; tick(); clearInterval(timer);
+        timer = setInterval(() => { tick(); if (left < -1) clearInterval(timer); }, 1000);
+        hint.textContent = again.devCode ? `🧪 Dev mode code: ${again.devCode}` : 'New code sent.'; if (again.devCode) fill(again.devCode); }
+      catch (ex) { showErr(ex.message); }
+    };
+    hint.textContent = r.devCode ? `🧪 Dev mode code: ${r.devCode}` : '';
+    box.replaceChildren(
+      el('p', { style: { margin: '0 0 12px' } }, 'Enter the 6-digit code sent to ', el('b', {}, phone)),
+      el('div', { class: 'otp-row' }, boxes),
+      verifyBtn,
+      el('div', { style: { display: 'flex', justifyContent: 'space-between', marginTop: '14px', fontSize: '14px' } },
+        el('button', { class: 'link-btn', type: 'button', onclick: stepPhone }, 'Change number'), resend));
+    if (r.devCode) fill(r.devCode);
+    setTimeout(() => boxes[r.devCode ? 5 : 0].focus(), 50);
+  };
+
+  const stepName = (codeVal) => {
+    clearInterval(timer); showErr(''); hint.textContent = '';
+    const input = el('input', { id: 'pname', type: 'text', autocomplete: 'name', maxlength: 80, required: true });
+    const btn = el('button', { class: 'btn block', type: 'submit' }, 'Start frying');
+    box.replaceChildren(el('form', { onsubmit: async (e) => {
+      e.preventDefault(); if (!input.value.trim()) return showErr('Please tell us your name.');
+      btn.disabled = true;
+      try { signedIn(await api('/auth/otp/verify', { body: { phone, code: codeVal, name: input.value.trim() } })); }
+      catch (ex) { showErr(ex.message); btn.disabled = false; }
+    } }, el('p', { style: { margin: '0 0 12px' } }, 'Welcome! What should we call you?'),
+      el('div', { class: 'field' }, el('label', { for: 'pname' }, 'Your name'), input), btn));
+    setTimeout(() => input.focus(), 50);
+  };
+
+  stepPhone();
+  return el('div', {}, err, hint, box,
+    el('button', { class: 'link-btn', type: 'button', style: { marginTop: '16px' }, onclick: () => { clearInterval(timer); back(); } }, '← Other ways to sign in'));
+}
+
 function authView(mode) {
   const isReg = mode === 'register';
   const err = el('div', { class: 'form-error', hidden: true });
@@ -157,30 +296,33 @@ function authView(mode) {
     e.preventDefault();
     err.hidden = true; btn.disabled = true;
     const data = Object.fromEntries(new FormData(form));
-    try {
-      const out = await api(isReg ? '/auth/register' : '/auth/login', { body: data });
-      setToken(out.token); state.user = out.user;
-      const next = parseHash().query.get('next');
-      if (next && next.startsWith('/play.html')) { location.href = next; return; }
-      go(out.user.onboarded ? '#/home' : '#/welcome');
-    } catch (ex) {
-      err.textContent = ex.message; err.hidden = false;
-    } finally { btn.disabled = false; }
+    try { signedIn(await api(isReg ? '/auth/register' : '/auth/login', { body: data })); }
+    catch (ex) { err.textContent = ex.message; err.hidden = false; }
+    finally { btn.disabled = false; }
   } },
-    err,
     isReg ? f('name', 'Your name', 'text', { autocomplete: 'name', maxlength: 80 }) : null,
     f('email', 'Email', 'email', { autocomplete: 'email' }),
     f('password', isReg ? 'Password (8+ characters)' : 'Password', 'password', { autocomplete: isReg ? 'new-password' : 'current-password', minlength: isReg ? 8 : null }),
     btn);
+  const googleSlot = el('div', { class: 'google-slot' });
+  const body = el('div', {});
+  const showMain = () => {
+    body.replaceChildren(err,
+      googleSlot,
+      el('button', { class: 'btn ghost block sso-btn', type: 'button', onclick: () => body.replaceChildren(phoneFlow(showMain)) }, '📱 Continue with phone'),
+      el('div', { class: 'or-divider' }, el('span', {}, isReg ? 'or sign up with email' : 'or use email')),
+      form,
+      el('p', { class: 'muted', style: { marginTop: '18px', fontSize: '14px' } },
+        isReg ? 'Already have an account? ' : 'New here? ',
+        el('a', { href: isReg ? '#/login' : '#/register', class: 'link-btn' }, isReg ? 'Log in' : 'Create an account')));
+    mountGoogleButton(googleSlot, err);
+  };
+  showMain();
   app.replaceChildren(el('div', { class: 'auth-wrap' }, el('div', { class: 'card auth-card' },
     el('a', { class: 'brand', href: '#/' }, el('img', { src: '/img/logo.svg', alt: '' }), el('span', {}, 'Bheja ', el('b', {}, 'Fry'))),
     el('h2', { style: { margin: '8px 0 4px' } }, isReg ? 'Start frying (healthily)' : 'Welcome back!'),
     el('p', { class: 'muted', style: { margin: '0 0 20px' } }, isReg ? '3 free games every day. No card needed.' : 'Your bheja missed you.'),
-    form,
-    el('p', { class: 'muted', style: { marginTop: '18px', fontSize: '14px' } },
-      isReg ? 'Already have an account? ' : 'New here? ',
-      el('a', { href: isReg ? '#/login' : '#/register', class: 'link-btn' }, isReg ? 'Log in' : 'Create an account')),
-  )));
+    body)));
 }
 
 function goalPicker({ onDone, submitLabel }) {
@@ -373,7 +515,28 @@ function viewProfile() {
     el('div', { class: 'settings' },
       el('div', { class: 'card', style: { display: 'flex', alignItems: 'center', gap: '16px' } },
         el('div', { class: 'avatar', style: { width: '64px', height: '64px', fontSize: '26px' } }, u.name.charAt(0).toUpperCase()),
-        el('div', {}, el('h2', {}, u.name), el('div', { class: 'muted' }, u.email))),
+        el('div', { style: { flex: '1', minWidth: '0' } }, el('h2', {}, u.name),
+          u.email ? el('div', { class: 'muted' }, u.email) : null,
+          u.phone ? el('div', { class: 'muted' }, u.phone) : null,
+          el('div', { class: 'muted', style: { fontSize: '13px', marginTop: '4px' } }, 'Signs in with: ',
+            (u.authMethods || []).map((m) => ({ password: 'Email & password', google: 'Google', phone: 'Phone' }[m] || m)).join(' · '))),
+        el('button', { class: 'btn small ghost', onclick: (e) => {
+          // swap the name heading for an inline input (no native prompt dialogs)
+          const card = e.currentTarget.parentElement;
+          const h = card.querySelector('h2');
+          const input = el('input', { value: u.name, maxlength: 80, 'aria-label': 'Your name', class: 'inline-name' });
+          const save = async () => {
+            const name = input.value.trim();
+            if (!name || name === u.name) return viewProfile();
+            try { state.user = await api('/me', { method: 'PATCH', body: { name } }); toast('Name updated.'); viewProfile(); }
+            catch (ex) { toast(ex.message); }
+          };
+          input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') save(); if (ev.key === 'Escape') viewProfile(); });
+          h.replaceWith(el('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, input,
+            el('button', { class: 'btn small', onclick: save }, 'Save'), el('button', { class: 'btn small ghost', onclick: () => viewProfile() }, 'Cancel')));
+          e.currentTarget.remove();
+          input.focus(); input.select();
+        } }, 'Edit name')),
       el('div', { class: 'switch-row' }, el('span', { style: { fontSize: '26px' } }, u.premium ? '👑' : '🍽️'),
         el('div', {}, el('b', {}, u.premium ? 'Premium' : 'Free plan'), el('div', { class: 'muted', style: { fontSize: '14px' } }, u.premium ? `Active until ${new Date(u.premiumUntil).toLocaleDateString()}` : '3 games a day + Mind Kitchen')),
         el('a', { class: 'btn small' + (u.premium ? ' ghost' : ' gold'), href: '#/premium' }, u.premium ? 'Manage' : 'Upgrade')),

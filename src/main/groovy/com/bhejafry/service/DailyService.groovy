@@ -9,6 +9,9 @@ import com.bhejafry.domain.DailyPickRepository
 import com.bhejafry.domain.User
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.support.TransactionTemplate
 
 import java.time.LocalDate
 
@@ -19,10 +22,14 @@ class DailyService {
     private final GameCatalog catalog
     private final AppProperties props
 
-    DailyService(DailyPickRepository repo, GameCatalog catalog, AppProperties props) {
+    private final TransactionTemplate newTx
+
+    DailyService(DailyPickRepository repo, GameCatalog catalog, AppProperties props, PlatformTransactionManager txManager) {
         this.repo = repo
         this.catalog = catalog
         this.props = props
+        this.newTx = new TransactionTemplate(txManager)
+        this.newTx.propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
     }
 
     List<String> picks(User user, LocalDate date) {
@@ -30,12 +37,13 @@ class DailyService {
         if (existing.present) return existing.get().ids()
         List<String> yesterday = repo.findByUserIdAndPickDate(user.id, date.minusDays(1)).map { it.ids() }.orElse([])
         List<String> ids = choose(user, date, yesterday)
+        // Insert in a separate transaction: if another request creates the same day's picks at the same moment,
+        // the unique-key clash must not poison the caller's transaction. Then read back whichever row won.
         try {
-            repo.saveAndFlush(new DailyPick(userId: user.id, pickDate: date, gameIds: ids.join(',')))
+            newTx.executeWithoutResult { repo.saveAndFlush(new DailyPick(userId: user.id, pickDate: date, gameIds: ids.join(','))) }
             ids
         } catch (DataIntegrityViolationException ignored) {
-            // another request created today's picks at the same moment
-            repo.findByUserIdAndPickDate(user.id, date).get().ids()
+            newTx.execute { repo.findByUserIdAndPickDate(user.id, date).get().ids() } as List<String>
         }
     }
 

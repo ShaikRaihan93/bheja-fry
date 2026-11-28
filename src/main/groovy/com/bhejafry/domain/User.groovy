@@ -11,14 +11,22 @@ class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     Long id
 
-    @Column(nullable = false)
+    /** Null for phone-only accounts. */
     String email
 
     @Column(nullable = false)
     String name
 
-    @Column(name = 'password_hash', nullable = false)
+    /** Null for accounts created with Google or phone OTP. */
+    @Column(name = 'password_hash')
     String passwordHash
+
+    /** Google account id (`sub`) once the user has signed in with Google. */
+    @Column(name = 'google_sub')
+    String googleSub
+
+    /** E.164, e.g. +919876543210, once verified by OTP. */
+    String phone
 
     /** Comma-separated category names; null until onboarding is done. */
     String goals
@@ -36,6 +44,10 @@ class User {
     Instant createdAt = Instant.now()
 
     boolean isPremium() { premiumUntil != null && premiumUntil.isAfter(Instant.now()) }
+
+    List<String> authMethods() {
+        [passwordHash ? 'password' : null, googleSub ? 'google' : null, phone ? 'phone' : null].findAll()
+    }
 
     List<String> goalList() { goals ? goals.split(',').toList() : [] }
 }

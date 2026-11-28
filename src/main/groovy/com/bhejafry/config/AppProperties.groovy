@@ -11,6 +11,24 @@ class AppProperties {
     int freeGamesPerDay = 3
     Jwt jwt = new Jwt()
     Billing billing = new Billing()
+    Auth auth = new Auth()
+
+    static class Auth {
+        /** Comma-separated OAuth client ids accepted as the Google ID token audience; the first is the Web client id. */
+        String googleClientIds = ''
+        Otp otp = new Otp()
+
+        List<String> googleClientIdList() { googleClientIds ? googleClientIds.split(',')*.trim().findAll() : [] }
+    }
+
+    static class Otp {
+        /** true: no SMS is sent; the code is returned to the client and logged. Never in production. */
+        boolean devMode = true
+        String provider = 'twilio'
+        String twilioAccountSid = ''
+        String twilioAuthToken = ''
+        String twilioFrom = ''
+    }
 
     ZoneId zoneId() { ZoneId.of(zone) }
 

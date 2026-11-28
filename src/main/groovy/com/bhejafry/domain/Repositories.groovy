@@ -8,6 +8,8 @@ import java.time.LocalDate
 interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailIgnoreCase(String email)
     Optional<User> findByStripeCustomerId(String customerId)
+    Optional<User> findByGoogleSub(String googleSub)
+    Optional<User> findByPhone(String phone)
 }
 
 interface GameProgressRepository extends JpaRepository<GameProgress, Long> {
@@ -35,4 +37,9 @@ interface JournalEntryRepository extends JpaRepository<JournalEntry, Long> {
     List<JournalEntry> findByUserIdAndKindOrderByCreatedAtDesc(Long userId, String kind, Pageable page)
     Optional<JournalEntry> findByIdAndUserId(Long id, Long userId)
     Optional<JournalEntry> findByUserIdAndClientId(Long userId, String clientId)
+}
+
+interface OtpCodeRepository extends JpaRepository<OtpCode, Long> {
+    Optional<OtpCode> findFirstByPhoneOrderByCreatedAtDesc(String phone)
+    long countByPhoneAndCreatedAtAfter(String phone, java.time.Instant after)
 }

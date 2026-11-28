@@ -6,6 +6,8 @@ import org.springframework.http.HttpStatus
 class ApiException extends RuntimeException {
     final HttpStatus status
     final String code
+    /** Extra fields merged into the error JSON, e.g. retryInSec. */
+    final Map<String, Object> details = [:]
 
     ApiException(HttpStatus status, String code, String message) {
         super(message)

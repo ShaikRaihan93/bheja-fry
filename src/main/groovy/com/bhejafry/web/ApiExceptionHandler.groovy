@@ -15,7 +15,7 @@ class ApiExceptionHandler {
 
     @ExceptionHandler(ApiException)
     ResponseEntity<Map> api(ApiException e) {
-        ResponseEntity.status(e.status).body([error: e.code, message: e.message])
+        ResponseEntity.status(e.status).body([error: e.code, message: e.message] + e.details)
     }
 
     @ExceptionHandler(MethodArgumentNotValidException)

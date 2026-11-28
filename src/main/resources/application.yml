@@ -46,6 +46,15 @@ bhejafry:
     secret: ${JWT_SECRET:}
     ttl-days: 30
   free-games-per-day: 3
+  auth:
+    # Web client id first; see docs/AUTH_SSO.md
+    google-client-ids: ${GOOGLE_CLIENT_IDS:}
+    otp:
+      dev-mode: ${OTP_DEV_MODE:true}
+      provider: ${SMS_PROVIDER:twilio}
+      twilio-account-sid: ${TWILIO_ACCOUNT_SID:}
+      twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
+      twilio-from: ${TWILIO_FROM:}
   billing:
     dev-mode: ${BILLING_DEV_MODE:true}
     plans:

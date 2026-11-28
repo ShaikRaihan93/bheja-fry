@@ -49,6 +49,9 @@ dependencies {
 	implementation 'com.stripe:stripe-java:26.12.0'
 	implementation 'com.google.auth:google-auth-library-oauth2-http:1.23.0'
 
+	// "Sign in with Google": verifies Google ID tokens against Google's public keys
+	implementation 'com.google.api-client:google-api-client:2.7.0'
+
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.security:spring-security-test'
 	testRuntimeOnly 'com.h2database:h2'

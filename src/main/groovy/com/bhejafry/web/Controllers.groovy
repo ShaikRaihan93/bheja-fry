@@ -1,5 +1,8 @@
 package com.bhejafry.web
 
+import com.bhejafry.auth.GoogleTokenVerifier
+import com.bhejafry.auth.OtpService
+import com.bhejafry.config.AppProperties
 import com.bhejafry.security.CurrentUser
 import com.bhejafry.service.*
 import jakarta.validation.Valid
@@ -46,6 +49,47 @@ class AuthController {
 }
 
 @RestController
+@RequestMapping('/api/auth')
+class SsoController {
+    private final UserService users
+    private final GoogleTokenVerifier google
+    private final OtpService otp
+    private final AppProperties props
+
+    SsoController(UserService users, GoogleTokenVerifier google, OtpService otp, AppProperties props) {
+        this.users = users; this.google = google; this.otp = otp; this.props = props
+    }
+
+    /** Which sign-in options the clients should show. */
+    @GetMapping('/config')
+    Map config() {
+        [googleClientId: props.auth.googleClientIdList() ? props.auth.googleClientIdList()[0] : null,
+         phoneOtp: true, otpDevMode: props.auth.otp.devMode]
+    }
+
+    @PostMapping('/google')
+    Map google(@RequestBody Map body) {
+        if (!google.enabled) throw new ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, 'GOOGLE_DISABLED', 'Google sign-in is not set up yet.')
+        String idToken = body.idToken as String
+        if (!idToken) throw ApiException.badRequest('idToken is required.')
+        users.googleLogin(google.verify(idToken))
+    }
+
+    @PostMapping('/otp/request')
+    Map otpRequest(@RequestBody Map body) { otp.request(body.phone as String) }
+
+    @PostMapping('/otp/verify')
+    Map otpVerify(@RequestBody Map body) {
+        String name = body.name instanceof String ? body.name as String : null
+        // a new number without a name: check the code but keep it valid so the app can ask for the name and retry
+        String phone = OtpService.normalise(body.phone as String)
+        boolean needsName = !users.phoneExists(phone) && !name?.trim()
+        otp.check(phone, body.code as String, !needsName)
+        users.phoneLogin(phone, name)
+    }
+}
+
+@RestController
 @RequestMapping('/api/me')
 class MeController {
     private final UserService users
@@ -55,9 +99,15 @@ class MeController {
     @GetMapping
     Map me() { users.view(users.get(CurrentUser.id())) }
 
+    @PatchMapping
+    Map rename(@RequestBody Map body) { users.rename(CurrentUser.id(), body.name as String) }
+
     @PostMapping('/goals')
     Map goals(@RequestBody Map body) {
-        users.setGoals(CurrentUser.id(), (body.goals ?: []) as List<String>, body.adhdMode as boolean)
+        // accept only a JSON list of strings; anything else is treated as "no goals" (and rejected by setGoals)
+        List<String> goals = body.goals instanceof List ? (body.goals as List).findAll { it instanceof String } as List<String> : []
+        boolean adhd = body.adhdMode == true || body.adhdMode == 'true'
+        users.setGoals(CurrentUser.id(), goals, adhd)
     }
 }
 

@@ -238,3 +238,18 @@ footer.foot { border-top: 1px solid var(--bf-border); padding: 24px 16px; text-a
   .feature-grid { grid-template-columns: 1fr; }
   .bar-row { grid-template-columns: 90px 1fr 40px; }
 }
+
+/* ---------- sign-in options ---------- */
+.google-slot { display: flex; justify-content: center; min-height: 44px; margin-bottom: 10px; }
+.sso-btn { margin-bottom: 4px; }
+.or-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0 14px; color: var(--bf-text-muted); font-size: 13px; }
+.or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--bf-border); }
+.phone-field { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--bf-border); background: var(--bf-surface); min-height: 50px; }
+.phone-field:focus-within { border-color: var(--bf-primary); }
+.phone-cc { font-weight: 700; white-space: nowrap; color: var(--bf-text-muted); }
+.otp-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.otp-box { width: 100%; aspect-ratio: 1 / 1.15; max-height: 60px; text-align: center; font: inherit; font-size: 24px; font-weight: 800; border-radius: 12px;
+  border: 2px solid var(--bf-border); background: var(--bf-surface); color: var(--bf-text); outline: none; font-variant-numeric: tabular-nums; }
+.otp-box:focus { border-color: var(--bf-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bf-primary) 18%, transparent); }
+.inline-name { font: inherit; font-family: var(--bf-font-display); font-size: 20px; font-weight: 700; padding: 6px 10px; border-radius: 10px;
+  border: 2px solid var(--bf-primary); background: var(--bf-surface); color: var(--bf-text); outline: none; min-width: 0; flex: 1; }
