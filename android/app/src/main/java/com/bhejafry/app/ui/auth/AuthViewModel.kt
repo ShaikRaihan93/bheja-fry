@@ -58,7 +58,7 @@ class AuthViewModel(private val repo: Repository) : ViewModel() {
                 .onSuccess { user -> _state.update { it.copy(loading = false, signedIn = user) } }
                 .onFailure { e ->
                     val msg = if ((e as? com.bhejafry.app.data.ApiException)?.code == "NETWORK")
-                        "You're offline. ${if (s.registerMode) "Creating an account" else "Logging in"} needs internet once; after that Bheja Fry works offline."
+                        "Can't reach the Bheja Fry server at ${com.bhejafry.app.BuildConfig.BASE_URL}. Check you're on the same Wi-Fi as the server (or online). ${if (s.registerMode) "Creating an account" else "Logging in"} needs the server once; after that Bheja Fry works offline."
                     else e.message ?: "Something went wrong"
                     _state.update { it.copy(loading = false, formError = msg) }
                 }
