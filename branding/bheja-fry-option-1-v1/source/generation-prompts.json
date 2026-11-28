@@ -1,0 +1,22 @@
+{
+  "mode": "Built-in image_gen",
+  "reference": "Approved option 1 from the four-logo concept board",
+  "master_symbol_prompt": "Extract and refine ONLY upper-left option 01 THE THINKING PAN as a standalone transparent symbol. Preserve the smug coral-pink brain, half-lidded eyes, raised eyebrow, smirk, saffron kadhai with two loop handles, aubergine outline and question-mark steam. Remove all wordmarks, captions and other concepts. Square canvas, generous margin, crisp vector-like edges, no text.",
+  "assets": [
+    {
+      "key": "horizontal-logo",
+      "transparent": true,
+      "prompt": "Use case: logo-brand. Reference image: approved standalone Bheja Fry mascot, coral-pink smug brain in saffron-orange two-handled kadhai with aubergine question-mark steam. Create a production HORIZONTAL LOGO LOCKUP on genuine transparent background. Very wide composition, approximately 3:1 ratio. Preserve this EXACT reference mascot: same half-lidded eyes, smirk, brain outline and folds, same pan and question mark; do not redesign or change its expression. Place the complete mascot at the left; wordmark to its right, optically centered. Text verbatim: 'Bheja Fry'. Big beautifully kerned bold rounded playful sans-serif, Bheja in very dark aubergine #36052E and Fry in saffron-orange #FF9200. Use one line for the wordmark. Clean flat vector-like finish. Keep modest generous clear space around whole logo. No tagline, no labels, no extra words, no border, no card, no mockup, no additional artwork. The graphic must be suitable for a website header and app splash screen. Preserve actual alpha transparency around all artwork."
+    },
+    {
+      "key": "app-icon",
+      "transparent": false,
+      "prompt": "Use case: logo-brand. Edit target/reference: the approved Bheja Fry mascot provided. Produce ONE square mobile APP ICON master: SAME precise mascot, SAME coral pink brain, SAME mischievous half-lidded eyes and smile, SAME two-handled orange kadhai, SAME thick deep-aubergine outline and question-mark steam. Preserve the mascot artwork faithfully; simply scale and place it. Canvas is perfectly square, background is solid warm ivory #FFF8EF, completely opaque and full bleed to every edge. All artwork including the complete question mark and both handles must fit comfortably inside the CENTRAL 60% of the canvas, leaving 20% safe padding at every edge, so the icon survives circular and rounded launcher masks. Center the mascot optically. No text, no label, no wordmark, no border, NO pre-rounded canvas corners, NO enclosing circle/squircle/card, NO mockup phone, NO drop shadow outside the mascot, NO gradient background. Crisp professional app icon, maximum readability."
+    },
+    {
+      "key": "banner",
+      "transparent": false,
+      "prompt": "Use case: logo-brand. Create a polished WIDE LANDSCAPE WEB BANNER for Bheja Fry, approximately 3:1 aspect ratio, a finished brand graphic rather than a mockup. Use the provided approved mascot faithfully: coral-pink brain with half-lidded raised-eyebrow smirk, orange two-handled kadhai, deep-aubergine outline, question-mark steam. The SAME logo identity must be instantly recognizable. Warm ivory #FFF8EF background. Mascot large on left third, big rounded friendly wordmark 'Bheja Fry' on right, Bheja in very dark aubergine #36052E and Fry in orange #FF9200. Under the wordmark place the short tagline exactly 'Thoda bheja lagao.' in a clean smaller dark aubergine typeface. Keep generous margins so nothing touches edges. Sophisticated playful Indian brain-games brand, restrained flat shapes and excellent whitespace; no extra characters, no stock icons, no food photography, no devices, no 3D. No other text, no captions, no options board. Professionally composed, clear hierarchy, consistent mascot."
+    }
+  ]
+}

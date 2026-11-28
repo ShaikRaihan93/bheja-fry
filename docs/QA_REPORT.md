@@ -48,3 +48,20 @@ The API suite covers: registration validation, duplicate emails (any case), case
 - **Trail Switch:** desktop keyboard play is easier than touch (typing skips the visual search).
 - **Android release build:** not built; the release `BASE_URL` is a placeholder; no custom font bundled.
 - **Google Play renewals:** handled by re-verifying on app start; real-time developer notifications are not built.
+
+---
+
+## External QA pass: 28 Nov 2026 (Android 1.0.2, web on :9087)
+
+Findings from `BhejaFry-QA-report-2026-11-28.html` and how they were resolved:
+
+| ID | Finding | Status |
+|---|---|---|
+| QA-001 (medium) | `POST /api/me/goals` with `goals` as a number/object → 500 | Already fixed before this report reached us (goals must be a list of strings, else 400). Regression checks added. |
+| QA-002 (medium) | `POST /api/sync/plays` with non-object entries (`["bad"]`, `[42]`) → 500 | **Fixed:** non-object entries are rejected one by one (`REJECTED`, "Each play must be an object.") without failing the batch; ids and timestamps type-checked. Regression checks added. |
+| QA-003 (low) | `"adhdMode":"false"` (string) turned ADHD mode on | Already fixed (only `true` / `"true"` turn it on). Regression check added. |
+| QA-004 (medium, a11y) | Android Profile switches had no accessible names | **Fixed** in 1.0.4: switches expose "ADHD-friendly Focus mode" / "Game sounds" with their on/off state (verified in the accessibility tree). |
+| Observation | Online Android games sometimes stayed on "Serving your game…" | **Fixed** in 1.0.4: the loader hides as soon as the page is drawn (`onPageCommitVisible`), and the fonts are now bundled, so no game page waits on Google Fonts. Online launch measured fully drawn within 1.5 s on the emulator. |
+| Observation | APK web assets differed from the served web files | Rebuilt 1.0.4 bundles the current web files (the copy runs on every build). |
+
+After the fixes: 16/16 unit tests, 150/150 API checks.

@@ -1,0 +1,272 @@
+[
+  {
+    "file": "android/res/mipmap-hdpi/ic_launcher.png",
+    "width": 72,
+    "height": 72,
+    "mode": "RGB"
+  },
+  {
+    "file": "android/res/mipmap-hdpi/ic_launcher_foreground.png",
+    "width": 162,
+    "height": 162,
+    "mode": "RGBA"
+  },
+  {
+    "file": "android/res/mipmap-mdpi/ic_launcher.png",
+    "width": 48,
+    "height": 48,
+    "mode": "RGB"
+  },
+  {
+    "file": "android/res/mipmap-mdpi/ic_launcher_foreground.png",
+    "width": 108,
+    "height": 108,
+    "mode": "RGBA"
+  },
+  {
+    "file": "android/res/mipmap-xhdpi/ic_launcher.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGB"
+  },
+  {
+    "file": "android/res/mipmap-xhdpi/ic_launcher_foreground.png",
+    "width": 216,
+    "height": 216,
+    "mode": "RGBA"
+  },
+  {
+    "file": "android/res/mipmap-xxhdpi/ic_launcher.png",
+    "width": 144,
+    "height": 144,
+    "mode": "RGB"
+  },
+  {
+    "file": "android/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+    "width": 324,
+    "height": 324,
+    "mode": "RGBA"
+  },
+  {
+    "file": "android/res/mipmap-xxxhdpi/ic_launcher.png",
+    "width": 192,
+    "height": 192,
+    "mode": "RGB"
+  },
+  {
+    "file": "android/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+    "width": 432,
+    "height": 432,
+    "mode": "RGBA"
+  },
+  {
+    "file": "banners/banner-1200w.jpg",
+    "width": 1200,
+    "height": 400,
+    "mode": "RGB"
+  },
+  {
+    "file": "banners/banner-1200w.png",
+    "width": 1200,
+    "height": 400,
+    "mode": "RGB"
+  },
+  {
+    "file": "banners/banner-1440w.jpg",
+    "width": 1440,
+    "height": 480,
+    "mode": "RGB"
+  },
+  {
+    "file": "banners/banner-1440w.png",
+    "width": 1440,
+    "height": 480,
+    "mode": "RGB"
+  },
+  {
+    "file": "banners/banner-1920w.jpg",
+    "width": 1920,
+    "height": 640,
+    "mode": "RGB"
+  },
+  {
+    "file": "banners/banner-1920w.png",
+    "width": 1920,
+    "height": 640,
+    "mode": "RGB"
+  },
+  {
+    "file": "banners/banner-master.png",
+    "width": 2172,
+    "height": 724,
+    "mode": "RGB"
+  },
+  {
+    "file": "icons/app-icon-1024.png",
+    "width": 1024,
+    "height": 1024,
+    "mode": "RGB"
+  },
+  {
+    "file": "icons/app-icon-128.png",
+    "width": 128,
+    "height": 128,
+    "mode": "RGB"
+  },
+  {
+    "file": "icons/app-icon-180.png",
+    "width": 180,
+    "height": 180,
+    "mode": "RGB"
+  },
+  {
+    "file": "icons/app-icon-192.png",
+    "width": 192,
+    "height": 192,
+    "mode": "RGB"
+  },
+  {
+    "file": "icons/app-icon-256.png",
+    "width": 256,
+    "height": 256,
+    "mode": "RGB"
+  },
+  {
+    "file": "icons/app-icon-512.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGB"
+  },
+  {
+    "file": "icons/app-icon-64.png",
+    "width": 64,
+    "height": 64,
+    "mode": "RGB"
+  },
+  {
+    "file": "icons/app-icon-96.png",
+    "width": 96,
+    "height": 96,
+    "mode": "RGB"
+  },
+  {
+    "file": "icons/app-icon-master.png",
+    "width": 1254,
+    "height": 1254,
+    "mode": "RGB"
+  },
+  {
+    "file": "logo/logo-horizontal-1024w.png",
+    "width": 1024,
+    "height": 341,
+    "mode": "RGBA"
+  },
+  {
+    "file": "logo/logo-horizontal-1536w.png",
+    "width": 1536,
+    "height": 512,
+    "mode": "RGBA"
+  },
+  {
+    "file": "logo/logo-horizontal-512w.png",
+    "width": 512,
+    "height": 170,
+    "mode": "RGBA"
+  },
+  {
+    "file": "logo/logo-horizontal-768w.png",
+    "width": 768,
+    "height": 256,
+    "mode": "RGBA"
+  },
+  {
+    "file": "logo/logo-horizontal-master.png",
+    "width": 2172,
+    "height": 724,
+    "mode": "RGBA"
+  },
+  {
+    "file": "logo/symbol-transparent-1024.png",
+    "width": 1024,
+    "height": 1024,
+    "mode": "RGBA"
+  },
+  {
+    "file": "logo/symbol-transparent-256.png",
+    "width": 256,
+    "height": 256,
+    "mode": "RGBA"
+  },
+  {
+    "file": "logo/symbol-transparent-512.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGBA"
+  },
+  {
+    "file": "logo/symbol-transparent-master.png",
+    "width": 1254,
+    "height": 1254,
+    "mode": "RGBA"
+  },
+  {
+    "file": "web/apple-touch-icon.png",
+    "width": 180,
+    "height": 180,
+    "mode": "RGB"
+  },
+  {
+    "file": "web/favicon-128.png",
+    "width": 128,
+    "height": 128,
+    "mode": "RGBA"
+  },
+  {
+    "file": "web/favicon-16.png",
+    "width": 16,
+    "height": 16,
+    "mode": "RGBA"
+  },
+  {
+    "file": "web/favicon-256.png",
+    "width": 256,
+    "height": 256,
+    "mode": "RGBA"
+  },
+  {
+    "file": "web/favicon-32.png",
+    "width": 32,
+    "height": 32,
+    "mode": "RGBA"
+  },
+  {
+    "file": "web/favicon-48.png",
+    "width": 48,
+    "height": 48,
+    "mode": "RGBA"
+  },
+  {
+    "file": "web/favicon-64.png",
+    "width": 64,
+    "height": 64,
+    "mode": "RGBA"
+  },
+  {
+    "file": "web/favicon.ico",
+    "width": 256,
+    "height": 256,
+    "mode": "RGBA"
+  },
+  {
+    "file": "web/pwa-icon-192.png",
+    "width": 192,
+    "height": 192,
+    "mode": "RGB"
+  },
+  {
+    "file": "web/pwa-icon-512.png",
+    "width": 512,
+    "height": 512,
+    "mode": "RGB"
+  }
+]

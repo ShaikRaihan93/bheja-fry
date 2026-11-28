@@ -343,6 +343,13 @@ check("synced plays count in stats and streak", stO["totalPlays"] == 3 and stO["
 check("synced pick counts as played today", req("GET", "/api/daily", token=tO)[1]["done"] >= 1)
 s, b = req("POST", "/api/sync/plays", {"plays": [{"id": str(uuid.uuid4())}] * 201}, tO)
 check("sync batch limit (200)", s == 400, f"{s}")
+for bad in [["bad"], [42], [None, {"id": 5}], [{"id": str(uuid.uuid4()), "gameId": pick, "finishedAt": 12345}]]:
+    s, b = req("POST", "/api/sync/plays", {"plays": bad}, tO)
+    check(f"sync with malformed entries {bad!r:.40} gives per-entry REJECTED, not 500", s == 200 and b["results"] and all(x["status"] == "REJECTED" for x in b["results"]), f"{s} {b}")
+s, b = req("POST", "/api/me/goals", {"goals": ["FOCUS"], "adhdMode": "false"}, tO)
+check('adhdMode "false" (string) stays off', s == 200 and b["adhdMode"] is False, f"{s} {b}")
+s, b = req("POST", "/api/me/goals", {"goals": {"x": "FOCUS"}}, tO)
+check("goals as an object gives 400", s == 400, f"{s}")
 s, b = req("POST", "/api/sync/plays", {"plays": "nope"}, tO)
 check("sync with non-list plays is a no-op", s == 200 and b["results"] == [], f"{s} {b}")
 s, b = req("POST", "/api/sync/plays", {"plays": plays[:1]}, tB)

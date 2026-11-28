@@ -1,5 +1,9 @@
 package com.bhejafry.app.ui.profile
 
+import androidx.compose.ui.semantics.contentDescription
+
+import androidx.compose.ui.semantics.semantics
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -152,10 +156,13 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
                         scope.launch { c.repository.setGoals(user.goals, on); adhdSaving = false }
                     },
                     colors = SwitchDefaults.colors(checkedTrackColor = Saffron),
+                    // TalkBack reads the setting name with the switch's role and on/off state
+                    modifier = Modifier.semantics { contentDescription = "ADHD-friendly Focus mode" },
                 )
             }
             SettingRow(Icons.Rounded.VolumeUp, "Game sounds") {
-                Switch(checked = sound, onCheckedChange = c.settings::setSoundOn, colors = SwitchDefaults.colors(checkedTrackColor = Saffron))
+                Switch(checked = sound, onCheckedChange = c.settings::setSoundOn, colors = SwitchDefaults.colors(checkedTrackColor = Saffron),
+                    modifier = Modifier.semantics { contentDescription = "Game sounds" })
             }
         }
 

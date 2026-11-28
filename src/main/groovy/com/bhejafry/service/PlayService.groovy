@@ -113,11 +113,14 @@ class PlayService {
         if (plays.size() > MAX_SYNC_BATCH) throw ApiException.badRequest("At most ${MAX_SYNC_BATCH} plays per sync.")
         User user = users.get(userId)
         Instant now = Instant.now()
-        Set<String> known = sessions.findByIdIn(plays.findResults { it?.id as String }).collect { it.id } as Set
         List<Map> results = []
-        List<Map> ordered = plays.findAll { it instanceof Map }.sort(false) { a, b -> (a.finishedAt as String ?: '') <=> (b.finishedAt as String ?: '') }
+        // anything that isn't a JSON object is rejected on its own, without failing the rest of the batch
+        plays.findAll { !(it instanceof Map) }.each { results << [id: null, status: 'REJECTED', reason: 'Each play must be an object.'] }
+        List<Map> entries = plays.findAll { it instanceof Map } as List<Map>
+        Set<String> known = sessions.findByIdIn(entries.findResults { it.id instanceof String ? it.id as String : null }).collect { it.id } as Set
+        List<Map> ordered = entries.sort(false) { a, b -> (a.finishedAt instanceof String ? a.finishedAt : '') <=> (b.finishedAt instanceof String ? b.finishedAt : '') }
         for (Map play : ordered) {
-            String id = play.id as String
+            String id = play.id instanceof String ? play.id as String : null
             def reject = { String why -> results << [id: id, status: 'REJECTED', reason: why] }
             if (!(id ==~ /[A-Za-z0-9-]{8,36}/)) { reject('Invalid id.'); continue }
             if (id in known) { results << [id: id, status: 'DUPLICATE']; continue }

@@ -131,6 +131,8 @@ fun PlayScreen(gameId: String, onClose: () -> Unit, onPremium: () -> Unit) {
                 override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                     if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) view.evaluateJavascript(soundJs, null)
                 }
+                // Show the game as soon as it's drawn; onPageFinished alone waits for every subresource
+                override fun onPageCommitVisible(view: WebView, url: String?) { loading = false }
                 override fun onPageFinished(view: WebView, url: String?) { loading = false }
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) { failed = true; loading = false }

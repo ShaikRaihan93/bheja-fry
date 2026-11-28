@@ -1,0 +1,52 @@
+BHEJA FRY — THE THINKING PAN
+Brand asset pack, option 1, version 1
+
+DESIGN
+The approved mischievous brain in a saffron kadhai, with question-mark steam.
+The same mascot identity is used in the logo, banner, app icon and favicon.
+Banner tagline: Thoda bheja lagao.
+
+QUICK PICKS
+Website header: logo/logo-horizontal-768w.png (transparent)
+Large logo: logo/logo-horizontal-master.png (transparent)
+Standalone symbol: logo/symbol-transparent-master.png (transparent)
+App icon: icons/app-icon-1024.png (opaque, unmasked square)
+Website banner: banners/banner-1920w.png or .jpg (1920 x 640)
+Favicon: web/favicon.ico, plus PNG sizes 16 through 256
+Apple touch icon: web/apple-touch-icon.png (180 x 180)
+PWA icons: web/pwa-icon-192.png and web/pwa-icon-512.png
+Asset overview: preview.html
+
+ANDROID
+android/res/ contains density-specific PNG launcher icons and transparent
+adaptive foregrounds, an adaptive-icon XML for API 26+, and its background color.
+The legacy launcher sizes are 48, 72, 96, 144 and 192 pixels.
+Copy the needed resource files into your Android module after reviewing names
+against existing resources. The launcher resource is @mipmap/ic_launcher.
+Adaptive foregrounds are padded and Android supplies the launcher mask.
+The full square app-icon PNGs are intentionally not pre-rounded.
+These are new assets; this pack does not change the existing app or APK.
+
+WEB
+web/head-snippet.html shows the favicon and manifest tags.
+Adjust asset paths and the manifest start_url for your deployment.
+Use the wordmark logo on light backgrounds or a light backing panel so its
+aubergine lettering and steam remain visible. Use the symbol alone for small icons.
+Keep the original aspect ratio. Do not stretch a wide logo into a square.
+
+SUGGESTED BRAND COLORS
+Deep aubergine #36052E
+Saffron orange #FF9200
+Coral pink #FF657A
+Warm ivory #FFF8EF
+The PNG artwork includes rendered color variation and antialiasing.
+
+FILES AND REPRODUCTION
+PNG raster masters, PNG/JPEG exports and multi-resolution ICO are included.
+The wordmark lettering is baked into the image. Editable vector paths and font
+files are not included.
+The artwork was made with the built-in image_gen tool using the approved option 1
+reference. Prompts are in source/generation-prompts.json.
+source/export_assets.py performs only technical size/format exports using macOS
+sips. It uses Pillow for file inspection and does not redraw the artwork.
+source/asset-manifest.json lists the actual exported pixel dimensions.
