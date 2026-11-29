@@ -42,6 +42,7 @@ import com.bhejafry.app.data.OfflineRules
 import com.bhejafry.app.data.SyncManager
 import com.bhejafry.app.ui.components.Category
 import com.bhejafry.app.ui.components.ErrorState
+import com.bhejafry.app.ui.components.GameThumb
 import com.bhejafry.app.ui.components.IconBadge
 import com.bhejafry.app.ui.components.LoadingState
 import com.bhejafry.app.ui.components.OnResume
@@ -211,7 +212,7 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
         border = BorderStroke(1.dp, if (game.todayPick) cat.color.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(cat.icon, cat.color, cat.soft, size = 48.dp, modifier = Modifier.alpha(if (locked) 0.55f else 1f))
+            GameThumb(game.id, cat.icon, cat.color, cat.soft, size = 48.dp, modifier = Modifier.alpha(if (locked) 0.55f else 1f))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

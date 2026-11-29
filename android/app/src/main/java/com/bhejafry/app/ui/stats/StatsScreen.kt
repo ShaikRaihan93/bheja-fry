@@ -49,6 +49,7 @@ import com.bhejafry.app.data.Stats
 import com.bhejafry.app.data.Tiers
 import com.bhejafry.app.ui.components.Category
 import com.bhejafry.app.ui.components.ErrorState
+import com.bhejafry.app.ui.components.GameThumb
 import com.bhejafry.app.ui.components.IconBadge
 import com.bhejafry.app.ui.components.InsightCard
 import com.bhejafry.app.ui.components.LoadingState
@@ -217,7 +218,7 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
                 val cat = Category.of(g.category)
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(cat.icon, cat.color, cat.soft, size = 40.dp)
+                        GameThumb(g.id, cat.icon, cat.color, cat.soft, size = 40.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(g.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

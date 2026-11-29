@@ -28,15 +28,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bhejafry.app.data.Game
 import com.bhejafry.app.ui.components.ErrorState
+import com.bhejafry.app.ui.components.GAME_GLYPH
 import com.bhejafry.app.ui.components.LoadingState
 import com.bhejafry.app.ui.components.OnResume
 import com.bhejafry.app.ui.nav.appViewModel
 import com.bhejafry.app.ui.theme.Bheja
-
-private val GLYPH = mapOf(
-    "finger-taps" to "👌", "fist-point" to "✊", "thumb-point" to "👍",
-    "index-pinky" to "🤙", "nose-ear" to "👃",
-)
 
 /** Brain Exercises tab: 30-second hand-coordination drills. No scores, no levels, free for everyone. */
 @Composable
@@ -88,7 +84,7 @@ private fun ExerciseCard(game: Game, onClick: () -> Unit) {
                     .background(Brush.radialGradient(listOf(c.copy(alpha = 0.55f), c), radius = 420f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(GLYPH[game.id] ?: "🙌", fontSize = 48.sp)
+                Text(GAME_GLYPH[game.id] ?: "🙌", fontSize = 48.sp)
                 if (game.playedToday) {
                     Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {

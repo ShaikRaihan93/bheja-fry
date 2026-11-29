@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bhejafry.app.data.Game
 import com.bhejafry.app.ui.components.Category
 import com.bhejafry.app.ui.components.ErrorState
+import com.bhejafry.app.ui.components.GameThumb
 import com.bhejafry.app.ui.components.IconBadge
 import com.bhejafry.app.ui.components.InsightCard
 import com.bhejafry.app.ui.components.LoadingState
@@ -299,7 +300,7 @@ private fun DailyGameCard(game: Game, onClick: () -> Unit) {
                     .background(Color.White.copy(alpha = 0.10f)),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(cat.icon, cat.color, Color.White, size = 60.dp)
+                GameThumb(game.id, cat.icon, cat.color, Color.White, size = 60.dp)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(cat.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
@@ -362,7 +363,7 @@ private fun MindCard(game: Game, onClick: () -> Unit) {
         modifier = Modifier.width(200.dp),
     ) {
         Column(Modifier.padding(16.dp)) {
-            IconBadge(mind.icon, mind.color, MaterialTheme.colorScheme.surface, size = 40.dp)
+            GameThumb(game.id, mind.icon, mind.color, MaterialTheme.colorScheme.surface, size = 40.dp)
             Spacer(Modifier.height(10.dp))
             Text(game.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(

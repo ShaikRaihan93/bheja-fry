@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bhejafry.app.R
 import com.bhejafry.app.data.Tiers
 import com.bhejafry.app.ui.theme.Bheja
@@ -242,5 +243,33 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
+    }
+}
+
+/** One picture per game, the same as the web app's game cards. */
+val GAME_GLYPH: Map<String, String> = mapOf(
+    "stroop-rush" to "🎨", "schulte-table" to "🔢", "signal-hunt" to "📡", "dot-flash" to "✨",
+    "memory-palace" to "🏠", "running-total" to "➕", "pattern-recall" to "🟪",
+    "number-rush" to "☄️", "make-24" to "🃏", "target-number" to "🎯", "true-false-blitz" to "⚡",
+    "sequence-sleuth" to "🔍", "estimate-it" to "📏", "fraction-line" to "📐",
+    "proverb-puzzle" to "📜", "fill-the-blank" to "✏️", "word-forge" to "🔨", "mini-crossword" to "🧩",
+    "hangman" to "🥟", "synonym-snap" to "🫰",
+    "dual-n-back" to "🔁", "tower-tadka" to "🥞", "rule-flip" to "🔀", "trail-switch" to "🧵", "symbol-swap" to "🔣",
+    "thinking-traps" to "🪤", "thought-record" to "📝", "box-breathing" to "🫁", "grounding-54321" to "🖐️", "focus-sprint" to "🍵",
+    "finger-taps" to "👌", "fist-point" to "✊", "thumb-point" to "👍", "index-pinky" to "🤙", "nose-ear" to "👃",
+)
+
+/** A game's thumbnail: its emoji on a rounded tile (falls back to the category icon for unknown ids). */
+@Composable
+fun GameThumb(gameId: String, fallback: ImageVector, color: Color, background: Color, size: Dp = 44.dp, modifier: Modifier = Modifier) {
+    val glyph = GAME_GLYPH[gameId] ?: return IconBadge(fallback, color, background, size, modifier)
+    Box(
+        modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.32f))
+            .background(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(glyph, fontSize = (size.value * 0.52f).sp)
     }
 }
