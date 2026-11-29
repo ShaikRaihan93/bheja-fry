@@ -29,9 +29,12 @@ android {
         applicationId = "com.bhejafry.app"
         minSdk = 24
         targetSdk = 33
-        versionCode = 8
-        versionName = "1.1.0"
+        versionCode = 9
+        versionName = "1.2.0"
         vectorDrawables { useSupportLibrary = true }
+        // Crash/error tracking: empty = off. Pass -PbhejaSentryDsn=... or set SENTRY_DSN_ANDROID (CI secret).
+        val sentryDsn = (project.findProperty("bhejaSentryDsn") as String?) ?: System.getenv("SENTRY_DSN_ANDROID") ?: ""
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
     }
 
     buildTypes {
@@ -87,6 +90,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.6.0")
     implementation("androidx.security:security-crypto:1.0.0")
     implementation("androidx.webkit:webkit:1.7.0")
+    implementation("io.sentry:sentry-android:7.14.0")
     // Local reminder notifications (no Firebase needed; works offline).
     implementation("androidx.work:work-runtime-ktx:2.8.1")
 

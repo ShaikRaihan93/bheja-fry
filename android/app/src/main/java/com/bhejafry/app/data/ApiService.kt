@@ -5,6 +5,8 @@ import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Path
+import kotlinx.serialization.json.JsonObject
 import retrofit2.http.Query
 
 interface ApiService {
@@ -24,6 +26,10 @@ interface ApiService {
     @GET("api/stats") suspend fun stats(): Stats
     @GET("api/stats/weekly") suspend fun weekly(@Query("weeksAgo") weeksAgo: Int): WeeklyReport
     @PUT("api/me/reminders") suspend fun setReminders(@Body body: RemindersUpdate): User
+    @GET("api/puzzle") suspend fun puzzle(): PuzzleView
+    @GET("api/review") suspend fun review(): ReviewOverview
+    @POST("api/play/{gameId}/start") suspend fun startPuzzle(@Path("gameId") gameId: String, @Body body: PuzzleStartRequest): JsonObject
+    @POST("api/play/sessions/{id}/finish") suspend fun finishPlay(@Path("id") sessionId: String, @Body body: JsonObject): JsonObject
     @GET("api/daily/upcoming") suspend fun upcoming(@Query("days") days: Int): List<UpcomingDay>
 
     @POST("api/sync/plays") suspend fun syncPlays(@Body body: SyncPlaysRequest): SyncPlaysResponse

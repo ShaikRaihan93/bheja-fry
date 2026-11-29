@@ -407,6 +407,30 @@ for path in ["/api/admin/overview", "/api/admin/users", "/api/admin/analytics", 
 s, me = req("GET", "/api/me", token=tA)
 check("normal users are not admin", me.get("admin") is False)
 
+# ---------------------------------------------------------------- review + daily puzzle
+section("Spaced repetition and daily puzzle")
+tR, _ = register("review", "Review QA")
+req("POST", "/api/billing/dev/activate", {"plan": "yearly"}, tR)
+s, st = req("POST", "/api/play/fill-the-blank/start", {}, tR)
+check("English game start returns a review list", s == 200 and st.get("review") == [], f"{s} {st}")
+s, fin = req("POST", f"/api/play/sessions/{st['sessionId']}/finish",
+             {"score": 200, "accuracy": 0.5, "durationMs": 40000, "stats": {"review": [{"k": "She is good ___ maths.", "ok": False}]}}, tR)
+check("a missed item is recorded for review", s == 200 and fin.get("review") == {"missed": 1, "cleared": 0, "mastered": 0}, f"{s} {fin}")
+s, deck = req("GET", "/api/review", token=tR)
+check("review deck lists it as learning, due tomorrow", s == 200 and deck["games"]["fill-the-blank"]["learning"] == 1 and deck["totalDue"] == 0, str(deck)[:200])
+
+s, pz = req("GET", "/api/puzzle", token=tR)
+check("today's puzzle is served", s == 200 and pz["number"] > 0 and pz["level"] == 5 and pz["game"]["id"], str(pz)[:200])
+tF, _ = register("puzzle-free", "Puzzle Free")
+s, a = req("POST", f"/api/play/{pz['game']['id']}/start", {"puzzle": True}, tF)
+s2, b2 = req("POST", f"/api/play/{pz['game']['id']}/start", {"puzzle": True}, tR)
+check("puzzle is free and identical for everyone", s == 200 and s2 == 200 and a["seed"] == b2["seed"] and a["level"] == 5, f"{s} {s2}")
+s, r = req("POST", f"/api/play/sessions/{a['sessionId']}/finish", {"score": 500, "accuracy": 0.9, "durationMs": 60000}, tF)
+check("first puzzle attempt is ranked", s == 200 and r["puzzle"]["counted"] and r["puzzle"]["rank"] >= 1, f"{s} {r.get('puzzle')}")
+s, again = req("POST", f"/api/play/{pz['game']['id']}/start", {"puzzle": True}, tF)
+s, r2 = req("POST", f"/api/play/sessions/{again['sessionId']}/finish", {"score": 99999, "accuracy": 1, "durationMs": 60000}, tF)
+check("replays don't change the ranked score", s == 200 and not r2["puzzle"]["counted"] and r2["puzzle"]["score"] == 500, f"{s} {r2.get('puzzle')}")
+
 # ---------------------------------------------------------------- summary
 total = passed + len(failed)
 print(f"\n{passed}/{total} checks passed")

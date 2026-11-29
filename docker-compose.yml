@@ -46,8 +46,17 @@ services:
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
       TWILIO_FROM: ${TWILIO_FROM:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_WEB_DSN: ${SENTRY_WEB_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-local}
     ports:
       - "9087:8096"   # host 9087 -> container 8096
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8096/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
 
 volumes:
   mariadb_data:

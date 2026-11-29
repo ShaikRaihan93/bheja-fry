@@ -13,6 +13,13 @@ class AppProperties {
     Billing billing = new Billing()
     Auth auth = new Auth()
     Admin admin = new Admin()
+    Monitoring monitoring = new Monitoring()
+
+    static class Monitoring {
+        /** Public Sentry DSN for the browser app; empty = no browser error tracking. */
+        String webDsn = ''
+        String environment = 'local'
+    }
 
     static class Admin {
         /** Comma-separated emails that are always admins. */

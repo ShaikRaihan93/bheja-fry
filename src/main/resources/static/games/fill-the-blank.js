@@ -48,7 +48,12 @@ export default {
     const all = SENTENCES.map(([t, a, w, why, d]) => ({ t, a, w, why, d }));
     const wD = L <= 2 ? [1, 0, 0] : L <= 3 ? [0.65, 0.35, 0] : L <= 5 ? [0.3, 0.6, 0.1] : L <= 7 ? [0.1, 0.55, 0.35] : [0.05, 0.4, 0.55];
     const used = new Set();
+    const byText = new Map(all.map((s) => [s.t, s]));
+    const reviewQ = (ctx.review || []).map((k) => byText.get(k)).filter(Boolean);
+    const reviewLog = [];
     function pick() {
+      // a due review sentence on rounds 2, 4, 6, 8
+      if (reviewQ.length && round % 2 === 0) { const s = reviewQ.shift(); used.add(s); s.review = true; return s; }
       let r = rng(), d = 3;
       if ((r -= wD[0]) < 0) d = 1; else if ((r -= wD[1]) < 0) d = 2;
       let pool = all.filter((s) => s.d === d && !used.has(s));
@@ -77,7 +82,8 @@ export default {
       const s = pick();
       const [pre, post] = s.t.split('___');
       const blank = el('span', { class: 'fb-blank' }, '   ');
-      const card = el('div', { class: 'fb-card' }, el('div', { class: 'fb-text' }, pre, blank, post));
+      const card = el('div', { class: 'fb-card' }, s.review ? el('span', { class: 'bf-review-tag' }, '🔁 Review') : null,
+        el('div', { class: 'fb-text' }, pre, blank, post));
       const opts = rng.shuffle([s.a, ...s.w]);
       const long = opts.some((o) => o.length > 12);
       const box = el('div', { class: 'fb-opts' + (long ? ' one' : '') });
@@ -94,6 +100,7 @@ export default {
       busy = true; answered++;
       const { s, card, blank, box } = current;
       const ok = o === s.a;
+      reviewLog.push({ k: s.t, ok });
       const secs = (performance.now() - startAt) / 1000;
       [...box.children].forEach((b) => {
         b.disabled = true;
@@ -157,7 +164,7 @@ export default {
       if (completed && timer) { bonus = Math.round(timer.remaining() * 4 * (right / ROUNDS)); score += bonus; timer.stop(); }
       ctx.hud.setScore(score);
       const denom = answered + (!completed && !busy && round > 0 ? 1 : 0);
-      ctx.finish({ score, accuracy: denom ? right / denom : 0, stats: { correct: right, answered, timeBonus: bonus } });
+      ctx.finish({ score, accuracy: denom ? right / denom : 0, stats: { correct: right, answered, timeBonus: bonus, review: reviewLog } });
     }
 
     timer = ctx.startTimer(75, () => end(false));

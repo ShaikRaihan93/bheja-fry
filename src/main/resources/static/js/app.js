@@ -3,6 +3,7 @@ import { api, getToken, setToken } from './api.js';
 import { el, dropdown } from './game-kit.js';
 import { ring, radar, lineChart } from './charts.js';
 import { CARDS } from './wellbeing-cards.js';
+import { startMonitoring } from './monitoring.js';
 
 const app = document.getElementById('app');
 const state = { user: null, billing: null };
@@ -55,7 +56,7 @@ function icon(name) {
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', paths[name]); s.append(p);
   return s;
 }
-function playUrl(id) { return `/play.html?game=${encodeURIComponent(id)}`; }
+function playUrl(id, puzzle = false) { return `/play.html?game=${encodeURIComponent(id)}${puzzle ? '&puzzle=1' : ''}`; }
 function firstName() { return (state.user?.name || '').split(' ')[0] || 'friend'; }
 function greeting() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 function loading() { return el('div', { class: 'boot', style: { minHeight: '40vh' } }, el('img', { src: '/brand/symbol.png', width: 64, height: 64, alt: '' })); }
@@ -425,7 +426,8 @@ function viewWelcome() {
 
 async function viewHome() {
   app.replaceChildren(shell('home', loading()));
-  const [daily, stats, games] = await Promise.all([api('/daily'), api('/stats'), api('/games')]);
+  const [daily, stats, games, puzzle, review] = await Promise.all([api('/daily'), api('/stats'), api('/games'),
+    api('/puzzle').catch(() => null), api('/review').catch(() => null)]);
   const u = state.user;
   if (!u) return;   // logged out (e.g. expired token) while loading
   const mind = games.filter((g) => g.category === 'MIND');
@@ -447,6 +449,8 @@ async function viewHome() {
           stats.insights?.[0] ? el('div', { class: 'insight muted' }, stats.insights[0]) : null,
           el('a', { href: '#/stats', class: 'link-btn', style: { display: 'inline-block', marginTop: '8px', textDecoration: 'none' } }, 'See all stats →')))),
     streakNudge(u, daily),
+    puzzleBanner(puzzle),
+    reviewBanner(review, games),
     weeklyBanner(),
     el('section', { class: 'section' },
       el('div', { class: 'section-head' },
@@ -492,6 +496,66 @@ function weeklyBanner() {
     el('div', {}, el('b', {}, d === 0 ? 'Your weekly report is ready' : 'Last week, plated up'), el('span', {}, 'Minutes trained, skill changes and your best game, as a card you can share.')),
     el('a', { class: 'btn', href: '#/weekly' }, 'See my week')));
 }
+// ---------- daily puzzle + spaced repetition ----------
+function puzzleBanner(p) {
+  if (!p) return null;
+  const r = p.result;
+  return el('section', { class: 'section' }, el('div', { class: 'banner puzzle' },
+    el('span', { class: 'crown' }, '🧩'),
+    el('div', {},
+      el('b', {}, `Daily Puzzle #${p.number}: ${p.game.name}`),
+      el('span', {}, r ? `You’re ranked ${r.rank} of ${r.players} today. Everyone gets the same puzzle.`
+        : `Same puzzle for everyone today${p.players ? `, ${p.players} played so far` : ''}. Free for all.`)),
+    el('a', { class: 'btn', href: r ? '#/puzzle' : playUrl(p.game.id, true) }, r ? 'Leaderboard' : 'Play puzzle')));
+}
+
+const REVIEW_LABEL = { 'proverb-puzzle': ['proverb', 'proverbs'], 'fill-the-blank': ['sentence', 'sentences'], 'synonym-snap': ['word', 'words'] };
+function reviewBanner(review, games) {
+  if (!review?.totalDue) return null;
+  const byId = Object.fromEntries(games.map((g) => [g.id, g]));
+  const due = Object.entries(review.games).filter(([id, g]) => g.dueCount && byId[id]);
+  if (!due.length) return null;
+  const playable = due.find(([id]) => byId[id].unlocked);
+  const list = due.map(([id, g]) => `${g.dueCount} ${(REVIEW_LABEL[id] || ['item', 'items'])[g.dueCount === 1 ? 0 : 1]} in ${byId[id].name}`).join(', ');
+  return el('section', { class: 'section' }, el('div', { class: 'banner review' },
+    el('span', { class: 'crown' }, '🔁'),
+    el('div', {}, el('b', {}, 'Time to revise'), el('span', {}, `Things you missed before are due: ${list}. They’ll come back when you play.`)),
+    playable ? el('a', { class: 'btn', href: playUrl(playable[0]) }, `Revise in ${byId[playable[0]].name}`) : null));
+}
+
+async function viewPuzzle() {
+  app.replaceChildren(shell('home', loading()));
+  const p = await api('/puzzle');
+  const r = p.result;
+  const share = async (e) => {
+    const text = `Bheja Fry Daily Puzzle #${p.number} 🧩 ${p.game.name}: ${r.score.toLocaleString()} pts, rank ${r.rank} of ${r.players}`;
+    try {
+      if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied!'; }
+    } catch (_) { /* cancelled */ }
+  };
+  const content = el('div', { class: 'puzzle-page' },
+    el('a', { href: '#/home', class: 'link-btn', style: { textDecoration: 'none' } }, '← Home'),
+    el('div', { class: 'section-head', style: { marginTop: '12px' } },
+      el('div', {}, el('h1', {}, `🧩 Daily Puzzle #${p.number}`),
+        el('p', { class: 'muted' }, `${p.game.name}, level ${p.level}. Everyone in Bheja Fry gets the same puzzle today, and your first try is ranked. A new one arrives at midnight.`))),
+    el('div', { class: 'card pz-me' },
+      r ? el('div', {},
+        el('small', { class: 'muted' }, 'Your result'),
+        el('div', { class: 'pz-rank' }, `Rank ${r.rank}`, el('span', {}, ` of ${r.players}`)),
+        el('p', { class: 'muted' }, `${r.score.toLocaleString()} pts · ${Math.round(r.accuracy * 100)}% accuracy · ${r.players > 1 ? `beat ${r.beat}% of players` : 'first on the board'}`))
+        : el('div', {}, el('h3', {}, 'You haven’t played yet'), el('p', { class: 'muted' }, p.game.description)),
+      el('div', { class: 'btn-row' },
+        el('a', { class: 'btn', href: playUrl(p.game.id, true) }, r ? 'Practise again' : 'Play puzzle'),
+        r ? el('button', { class: 'btn secondary', onclick: share }, 'Share result') : null)),
+    el('h2', { style: { marginTop: '24px' } }, 'Today’s top 10'),
+    p.top.length ? el('ol', { class: 'pz-board' }, p.top.map((t) => el('li', { class: t.you ? 'you' : '' },
+      el('span', { class: 'pz-pos' }, t.rank), el('span', { class: 'pz-name' }, t.you ? `${t.name} (you)` : t.name),
+      el('span', { class: 'pz-score' }, t.score.toLocaleString()))))
+      : el('p', { class: 'muted' }, 'No scores yet. Be the first on the board!'));
+  app.replaceChildren(shell('home', content));
+}
+
 async function viewWeekly() {
   const holder = el('div', {});
   app.replaceChildren(shell('stats', holder));
@@ -717,7 +781,7 @@ window.addEventListener('bf:logout', (e) => { state.user = null; go('#/login'); 
 
 // ---------- router ----------
 const PUBLIC = { '/': viewLanding, '/login': () => authView('login'), '/register': () => authView('register') };
-const PRIVATE = { '/home': viewHome, '/games': viewGames, '/stats': viewStats, '/mind': viewMind, '/premium': viewPremium, '/profile': viewProfile, '/welcome': viewWelcome, '/admin': viewAdmin, '/weekly': viewWeekly };
+const PRIVATE = { '/home': viewHome, '/games': viewGames, '/stats': viewStats, '/mind': viewMind, '/premium': viewPremium, '/profile': viewProfile, '/welcome': viewWelcome, '/admin': viewAdmin, '/weekly': viewWeekly, '/puzzle': viewPuzzle };
 
 async function route() {
   const { path } = parseHash();
@@ -746,3 +810,4 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 route();
+startMonitoring();

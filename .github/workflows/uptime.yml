@@ -1,0 +1,40 @@
+# Uptime alert: checks the live server's health endpoint every 10 minutes.
+# Set the repository secret UPTIME_URL (e.g. https://bhejafry.example.com). Optional: ALERT_WEBHOOK_URL
+# (a Slack/Discord-compatible incoming webhook). A failed run also makes GitHub email the repo's watchers.
+# GitHub may delay scheduled runs by a few minutes; for minute-level alerts also point an external monitor
+# (UptimeRobot, Better Stack...) at the same /actuator/health URL (see docs/MONITORING.md).
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      UPTIME_URL: ${{ secrets.UPTIME_URL }}
+      ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+    steps:
+      - name: Check health
+        id: check
+        run: |
+          if [ -z "$UPTIME_URL" ]; then echo "::notice::UPTIME_URL is not set; skipping."; exit 0; fi
+          url="${UPTIME_URL%/}/actuator/health"
+          for attempt in 1 2 3; do
+            body=$(curl -fsS --max-time 15 "$url" || true)
+            if echo "$body" | grep -q '"UP"'; then echo "healthy"; exit 0; fi
+            sleep 20
+          done
+          echo "::error::Bheja Fry health check failed: $url -> ${body:-no response}"
+          exit 1
+      - name: Send alert
+        if: failure() && env.ALERT_WEBHOOK_URL != ''
+        run: |
+          msg="🔥 Bheja Fry is DOWN: ${UPTIME_URL%/}/actuator/health failed 3 checks. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          curl -fsS -X POST -H 'Content-Type: application/json' --data "$(python3 -c 'import json,sys;print(json.dumps({"text":sys.argv[1],"content":sys.argv[1]}))' "$msg")" "$ALERT_WEBHOOK_URL"

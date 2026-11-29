@@ -64,7 +64,8 @@ class SsoController {
     @GetMapping('/config')
     Map config() {
         [googleClientId: props.auth.googleClientIdList() ? props.auth.googleClientIdList()[0] : null,
-         phoneOtp: true, otpDevMode: props.auth.otp.devMode]
+         phoneOtp: true, otpDevMode: props.auth.otp.devMode,
+         sentryDsn: props.monitoring.webDsn ?: null, environment: props.monitoring.environment]
     }
 
     @PostMapping('/google')
@@ -126,10 +127,22 @@ class GameController {
     private final StatsService stats
 
     private final DailyService daily
+    private final com.bhejafry.service.ReviewService reviews
+    private final com.bhejafry.service.PuzzleService puzzles
 
-    GameController(GameService games, UserService users, StatsService stats, DailyService daily) {
+    GameController(GameService games, UserService users, StatsService stats, DailyService daily,
+                   com.bhejafry.service.ReviewService reviews, com.bhejafry.service.PuzzleService puzzles) {
         this.games = games; this.users = users; this.stats = stats; this.daily = daily
+        this.reviews = reviews; this.puzzles = puzzles
     }
+
+    /** Spaced-repetition deck for the English games: what's due today, learning and mastered. */
+    @GetMapping('/review')
+    Map review() { reviews.overview(CurrentUser.id(), stats.today()) }
+
+    /** Today's shared puzzle with the player's rank and the top of the leaderboard. */
+    @GetMapping('/puzzle')
+    Map puzzle() { puzzles.view(CurrentUser.id(), stats.today()) }
 
     @GetMapping('/games')
     List<Map> all() { games.all(users.get(CurrentUser.id())) }
@@ -159,7 +172,9 @@ class PlayController {
     PlayController(PlayService play) { this.play = play }
 
     @PostMapping('/{gameId}/start')
-    Map start(@PathVariable String gameId) { play.start(CurrentUser.id(), gameId) }
+    Map start(@PathVariable String gameId, @RequestBody(required = false) Map body) {
+        play.start(CurrentUser.id(), gameId, body?.puzzle == true)
+    }
 
     @PostMapping('/sessions/{sessionId}/finish')
     Map finish(@PathVariable String sessionId, @RequestBody Map body) {

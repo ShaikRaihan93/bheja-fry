@@ -140,4 +140,50 @@ class ApiFlowTest {
         call('DELETE', "/api/journal/${e.id}", null, other, 404)
         call('DELETE', "/api/journal/${e.id}", null, t, 204)
     }
+
+    @Test
+    void 'missed English items come back as review items'() {
+        String t = register('review@test.dev')
+        call('POST', '/api/billing/dev/activate', [plan: 'yearly'], t)
+        Map s = call('POST', '/api/play/proverb-puzzle/start', null, t)
+        assert s.review == []
+        Map done = call('POST', "/api/play/sessions/${s.sessionId}/finish", [score: 300, accuracy: 0.5, durationMs: 60000,
+            stats: [correct: 1, review: [[k: 'A stitch in time', ok: false], [k: 'Practice', ok: true], [k: 'bad', ok: 'yes'], [k: 42, ok: false]]]], t)
+        assert done.review == [missed: 1, cleared: 0, mastered: 0]
+        Map deck = call('GET', '/api/review', null, t)
+        assert deck.totalDue == 0                                    // due tomorrow, not today
+        assert deck.games['proverb-puzzle'].learning == 1
+        // non-English games ignore review data
+        Map s2 = call('POST', '/api/play/make-24/start', null, t)
+        assert call('POST', "/api/play/sessions/${s2.sessionId}/finish", [score: 1, accuracy: 1, stats: [review: [[k: 'x', ok: false]]]], t).review == null
+    }
+
+    @Test
+    void 'daily puzzle is free, the same for everyone, and only the first attempt is ranked'() {
+        String a = register('puzzle-a@test.dev'), b = register('puzzle-b@test.dev')
+        Map pa = call('GET', '/api/puzzle', null, a)
+        assert !pa.played && pa.level == 5 && pa.number > 0
+        String id = pa.game.id
+        Map sa = call('POST', "/api/play/${id}/start", [puzzle: true], a)
+        Map sb = call('POST', "/api/play/${id}/start", [puzzle: true], b)
+        assert sa.seed == sb.seed && sa.level == 5 && sa.puzzle.counts && sa.review == []
+        String other = (com.bhejafry.service.PuzzleService.POOL - id)[0]
+        assert call('POST', "/api/play/${other}/start", [puzzle: true], a, 409).error == 'PUZZLE_CHANGED'
+
+        Map ra = call('POST', "/api/play/sessions/${sa.sessionId}/finish", [score: 900, accuracy: 0.9, durationMs: 50000], a)
+        assert ra.puzzle.counted && ra.puzzle.rank == 1 && ra.levelAfter == 1 && ra.nextGameId == null
+        Map rb = call('POST', "/api/play/sessions/${sb.sessionId}/finish", [score: 1200, accuracy: 1, durationMs: 50000], b)
+        assert rb.puzzle.rank == 1 && rb.puzzle.players == 2 && rb.puzzle.beat == 100
+
+        // a replay is allowed but doesn't change the leaderboard
+        Map again = call('POST', "/api/play/${id}/start", [puzzle: true], a)
+        assert !again.puzzle.counts
+        Map r2 = call('POST', "/api/play/sessions/${again.sessionId}/finish", [score: 5000, accuracy: 1, durationMs: 50000], a)
+        assert !r2.puzzle.counted && r2.puzzle.score == 900 && r2.puzzle.rank == 2
+
+        Map view = call('GET', '/api/puzzle', null, a)
+        assert view.played && view.result.rank == 2 && view.players == 2
+        assert view.top*.score == [1200, 900] && view.top[1].you && !view.top[0].you
+        assert view.top[0].name == 'Test'
+    }
 }

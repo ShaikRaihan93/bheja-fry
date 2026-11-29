@@ -64,8 +64,8 @@ import com.bhejafry.app.ui.theme.Aubergine
 import java.util.Calendar
 
 @Composable
-fun HomeScreen(onPlay: (String) -> Unit, onPremium: () -> Unit, onSeeAll: (String?) -> Unit, onWeekly: () -> Unit = {}) {
-    val vm = appViewModel { HomeViewModel(it.cache, it.session, it.sync) }
+fun HomeScreen(onPlay: (String) -> Unit, onPremium: () -> Unit, onSeeAll: (String?) -> Unit, onWeekly: () -> Unit = {}, onPuzzle: () -> Unit = {}) {
+    val vm = appViewModel { HomeViewModel(it.cache, it.session, it.sync, it.repository) }
     val s by vm.state.collectAsStateWithLifecycle()
     OnResume { vm.load() }
 
@@ -95,6 +95,23 @@ fun HomeScreen(onPlay: (String) -> Unit, onPremium: () -> Unit, onSeeAll: (Strin
                 item {
                     NoticeCard("⏳", "Your $streakNow-day streak needs you today", "This week's streak freeze is already used. One game keeps it alive.",
                         MaterialTheme.colorScheme.errorContainer, null, null)
+                }
+            }
+            s.puzzle?.let { p ->
+                item {
+                    val r = p.result
+                    NoticeCard("🧩", "Daily Puzzle #${p.number}: ${p.game.name}",
+                        if (r != null) "You're ranked ${r.rank} of ${r.players} today. Everyone gets the same puzzle."
+                        else "Same puzzle for everyone today${if (p.players > 0) ", ${p.players} played so far" else ""}. Free for all.",
+                        Bheja.colors.mathSoft, if (r != null) "Leaderboard" else "Play puzzle", onPuzzle)
+                }
+            }
+            if (s.review.isNotEmpty()) {
+                item {
+                    val (first, _) = s.review.first()
+                    NoticeCard("🔁", "Time to revise",
+                        "Things you missed before are due: " + s.review.joinToString { (g, n) -> "$n in ${g.name}" } + ". They come back when you play.",
+                        Bheja.colors.focusSoft, "Revise in ${first.name}") { onPlay(first.id) }
                 }
             }
             val dow = java.time.LocalDate.now().dayOfWeek

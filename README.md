@@ -22,6 +22,8 @@
 - **Streak freeze:** one missed day per Monday–Sunday week never breaks your streak. Frozen days show as ❄️ and don't add to the count.
 - **Reminders (Android):** "Today's thali is ready" at your chosen time, an evening streak nudge, and a Sunday-evening weekly report, all with quiet hours. They are local notifications, so no Firebase is needed and they work offline. Settings sync with the web app's Profile page. The web app has no background push, since that needs HTTPS hosting.
 - **Weekly report:** a Monday–Sunday summary of minutes trained, days trained, skill changes, best game, personal bests and streak, plus a shareable 1080×1350 card (web: share or download; Android: share sheet). It is ready every Sunday.
+- **Daily puzzle:** one game a day that's the same for everyone (same content, level 5), free for all, with a leaderboard (top 10, your rank and "you beat X%") and a share button. Only the first try is ranked; replays are practice.
+- **Spaced repetition (English games):** proverbs, sentences and synonyms you miss come back the next day, then after 3, 7 and 16 days until mastered. Home shows what's due to revise; works offline on Android.
 - **Bheja Score (0–1000):** the mean of your best 3 of the last 10 plays per game, averaged per category. Tiers: Kaccha → Tadka → Crispy → Masaledar → Bheja Master.
 
 ## Admin panel
@@ -128,6 +130,9 @@ Android: see [android/README.md](android/README.md).
 | `BILLING_DEV_MODE` | `true` | fake-purchase buttons and unverified Play tokens. **Set `false` in production.** |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` | empty | web card payments |
 | `GOOGLE_PACKAGE_NAME`, `GOOGLE_SERVICE_ACCOUNT_JSON` | `com.bhejafry.app`, empty | Play purchase verification |
+| `SENTRY_DSN` | empty | backend error tracking (off when empty). See [docs/MONITORING.md](docs/MONITORING.md) |
+| `SENTRY_WEB_DSN` | empty | browser error tracking (public DSN of a Sentry browser project) |
+| `SENTRY_ENVIRONMENT` | `local` | e.g. `production` |
 
 Prices (₹149/month, ₹999/year) live in `application.yml` under `bhejafry.billing.plans`.
 
@@ -154,7 +159,17 @@ docs/GAME_CONTRACT.md  how to write a game module
 docs/OFFLINE.md        offline play design
 docs/QA_REPORT.md      latest QA results
 qa/api_qa.py           API QA suite
+docs/MONITORING.md     Sentry and uptime alerts
+.github/workflows/     CI (tests, API QA, APK) and uptime checks
 ```
+
+## CI
+
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push and pull request:
+1. **Backend tests:** `./gradlew test` (H2).
+2. **API QA:** starts MariaDB + the app with Docker Compose and runs `qa/api_qa.py` against it.
+3. **Android APK:** builds the debug APK (with the bundled web games) and attaches it to the run as an artifact.
+   Set the repository variable `ANDROID_BASE_URL` to point the CI APK at a server, and the secret `SENTRY_DSN_ANDROID` for crash reports.
 
 Adding a game: write `static/games/<id>.js` following [docs/GAME_CONTRACT.md](docs/GAME_CONTRACT.md), then add one line to `GameCatalog.groovy` and a glyph in `static/js/app.js`.
 
@@ -178,5 +193,5 @@ Adding a game: write `static/games/<id>.js` following [docs/GAME_CONTRACT.md](do
 - Server-side anti-cheat (plausibility checks per game) and rate limiting at the edge
 - Analytics on game difficulty to tune `scoreScale` and levels from real players
 - Admin panel: edit content (proverbs, words, scenarios) without code changes; admin roles managed in the UI
-- CI pipeline (tests, API QA, game smoke test, Docker image build) and automated Android builds
+- CI extras: a browser smoke test of every game, a Docker image push and a signed release APK
 - Bundle the Baloo 2 / Inter fonts locally so offline play keeps the brand typography

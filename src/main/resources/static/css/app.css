@@ -473,3 +473,18 @@ main.page:has(.adm-body) { max-width: 1280px; }
 .wk-skill b.new { color: var(--bf-language); font-size: 12px; text-transform: uppercase; }
 .rem-warn { margin: 0 0 4px; font-size: 13px; color: var(--bf-primary-ink); background: var(--bf-primary-soft); padding: 8px 10px; border-radius: var(--bf-radius-sm); }
 .adm-confirm[hidden], .rem-warn[hidden] { display: none; }
+
+/* ---------- daily puzzle + review ---------- */
+.banner.puzzle, .banner.review { color: var(--bf-text); }
+.banner.puzzle span:not(.crown), .banner.review span:not(.crown) { color: var(--bf-text-muted); }
+.banner.puzzle { background: color-mix(in srgb, var(--bf-math) 14%, var(--bf-surface)); border: 2px solid color-mix(in srgb, var(--bf-math) 35%, transparent); }
+.banner.review { background: color-mix(in srgb, var(--bf-focus) 12%, var(--bf-surface)); border: 2px solid color-mix(in srgb, var(--bf-focus) 32%, transparent); }
+.pz-me { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.pz-rank { font-family: var(--bf-font-display); font-weight: 800; font-size: 40px; line-height: 1.1; }
+.pz-rank span { font-size: 20px; color: var(--bf-text-muted); font-weight: 700; }
+.pz-board { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.pz-board li { display: flex; align-items: center; gap: 12px; background: var(--bf-surface); border-radius: var(--bf-radius); padding: 10px 14px; border: 2px solid transparent; }
+.pz-board li.you { border-color: var(--bf-accent); }
+.pz-pos { width: 28px; font-weight: 800; color: var(--bf-text-muted); font-variant-numeric: tabular-nums; }
+.pz-name { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pz-score { font-weight: 800; font-variant-numeric: tabular-nums; }

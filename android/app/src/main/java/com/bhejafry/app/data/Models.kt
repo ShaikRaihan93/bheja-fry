@@ -253,3 +253,35 @@ object Skills {
     )
     fun label(skill: String) = labels[skill] ?: skill.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
+
+// ---- daily puzzle (same game, seed and level for everyone each day) ----
+@Serializable
+data class PuzzleGame(val id: String, val name: String = "", val category: String = "", val description: String = "")
+
+@Serializable
+data class PuzzleResult(val score: Int = 0, val accuracy: Double = 0.0, val rank: Int = 0, val players: Int = 0, val beat: Int = 0)
+
+@Serializable
+data class PuzzleEntry(val rank: Int, val name: String = "", val score: Int = 0, val accuracy: Double = 0.0, val you: Boolean = false)
+
+@Serializable
+data class PuzzleView(
+    val number: Int = 0,
+    val date: String = "",
+    val level: Int = 5,
+    val game: PuzzleGame = PuzzleGame(""),
+    val played: Boolean = false,
+    val result: PuzzleResult? = null,
+    val players: Int = 0,
+    val top: List<PuzzleEntry> = emptyList(),
+)
+
+// ---- spaced repetition for the English games ----
+@Serializable
+data class ReviewGame(val due: List<String> = emptyList(), val dueCount: Int = 0, val learning: Int = 0, val mastered: Int = 0)
+
+@Serializable
+data class ReviewOverview(val games: Map<String, ReviewGame> = emptyMap(), val totalDue: Int = 0)
+
+@Serializable
+data class PuzzleStartRequest(val puzzle: Boolean)

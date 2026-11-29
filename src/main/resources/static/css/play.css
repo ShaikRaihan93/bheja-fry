@@ -107,3 +107,13 @@ button { font: inherit; color: inherit; }
 @keyframes bf-float { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-40px); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* spaced repetition: an item the player missed before */
+.bf-review-tag { display: inline-block; align-self: center; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--bf-accent) 16%, transparent); color: var(--bf-accent); margin: 0 auto 6px; }
+.ss-ask .bf-review-tag { display: block; width: max-content; margin: 8px auto 0; }
+/* daily puzzle result */
+.puzzle-result { background: var(--bf-surface); border-radius: var(--bf-radius-lg); box-shadow: var(--bf-shadow); padding: 14px 18px; margin: 4px 0 8px; text-align: center; min-width: 240px; }
+.puzzle-result b { font-family: var(--bf-font-display); font-size: 28px; display: block; }
+.puzzle-result small { color: var(--bf-text-muted); }
+.review-note { font-size: 14px; color: var(--bf-text-muted); max-width: 380px; }

@@ -21,8 +21,18 @@ Errors: HTTP status + `{ "error": "CODE", "message": "human text" }`. 401 = miss
 |---|---|---|
 | GET | `/games` | `[game]`: all games, with lock state for this user |
 | GET | `/daily` | `{ date: "YYYY-MM-DD", games: [game ×3], done: int, total: 3, streak: int }`: today's 3 free picks (same for the whole day, one per different category) |
-| POST | `/play/{gameId}/start` | `{ sessionId, level, seed, game }` or 403 `LOCKED` |
-| POST | `/play/sessions/{sessionId}/finish` | body `{ score, accuracy, durationMs, stats }` → `{ score, accuracy, best, isBest, levelBefore, levelAfter, bhejaScore, daily: { done, total }, nextGameId: string|null }` |
+| POST | `/play/{gameId}/start` | optional body `{ puzzle: true }`. → `{ sessionId, level, seed, game, review: [key], puzzle? }` or 403 `LOCKED`. With `puzzle: true`: today's shared puzzle (free for all; same seed and level 5 for everyone; 409 `PUZZLE_CHANGED` if `gameId` isn't today's puzzle), `puzzle = { number, date, counts }` (`counts` false once you have a ranked result) |
+| POST | `/play/sessions/{sessionId}/finish` | body `{ score, accuracy, durationMs, stats }` → `{ score, accuracy, best, isBest, levelBefore, levelAfter, bhejaScore, daily: { done, total }, nextGameId: string|null, review: {missed, cleared, mastered}|null, puzzle? }`. Puzzle finishes add `puzzle = { number, counted, score, accuracy, rank, players, beat }` (your ranked result) and never change your level |
+| GET | `/review` | `{ games: { <gameId>: { due: [key], dueCount, learning, mastered } }, totalDue }`: spaced-repetition deck for the English games |
+| GET | `/puzzle` | `{ number, date, level, game, played, result: {score, accuracy, rank, players, beat}|null, players, top: [{rank, name, score, accuracy, you}] }`: names are shortened ("Priya S.") |
+
+**Spaced repetition** (proverb-puzzle, fill-the-blank, synonym-snap): games send `stats.review = [{ k: key, ok: bool }]` for every item asked
+(keys: the proverb's beginning, the sentence, `syn:<word>` / `ant:<word>`). A miss goes to box 1, due tomorrow; a correct answer when
+due moves it to box 2/3/4 (due in 3/7/16 days); correct in box 4 = mastered. Up to 4 due keys come back in `review` at start, and the
+game mixes them into rounds 2, 4, 6, 8. Offline Android plays carry the same data through `/sync/plays`.
+
+**Daily puzzle:** puzzle #1 was 1 Jan 2026. One game per day from a fixed pool (every game once per cycle, shuffled), seed from the date,
+level 5. Only the first finished attempt is ranked; ties share a rank. Online only.
 
 Playing is done by the web page `/play.html?game=<id>`. Android opens it in a WebView as
 `<base>/play.html?game=<id>&android=1#token=<jwt>` and exposes a JS interface named `BhejaAndroid` with methods

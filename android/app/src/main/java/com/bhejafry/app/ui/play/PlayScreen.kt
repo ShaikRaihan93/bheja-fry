@@ -57,6 +57,7 @@ private class BhejaBridge(
     private val onClose: () -> Unit,
     private val onFinished: (String) -> Unit,
     private val onPremium: () -> Unit,
+    private val onShare: (String) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
     @JavascriptInterface fun startGame(gameId: String?): String = engine.startGame(gameId.orEmpty())
@@ -64,6 +65,10 @@ private class BhejaBridge(
         engine.finishGame(sessionId.orEmpty(), resultJson ?: "{}")
     @JavascriptInterface fun journalSave(kind: String?, dataJson: String?): String = engine.journalSave(kind.orEmpty(), dataJson ?: "{}")
     @JavascriptInterface fun journalList(kind: String?): String = engine.journalList(kind.orEmpty())
+    @JavascriptInterface fun puzzleStart(gameId: String?): String = engine.puzzleStart(gameId.orEmpty())
+    @JavascriptInterface fun puzzleFinish(sessionId: String?, resultJson: String?): String =
+        engine.puzzleFinish(sessionId.orEmpty(), resultJson ?: "{}")
+    @JavascriptInterface fun share(text: String?) { val t = text.orEmpty().take(500); main.post { onShare(t) } }
     @JavascriptInterface fun close() { main.post(onClose) }
     @JavascriptInterface fun onFinished(json: String?) { val j = json.orEmpty(); main.post { onFinished(j) } }
     @JavascriptInterface fun openPremium() { main.post(onPremium) }
@@ -71,10 +76,10 @@ private class BhejaBridge(
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun PlayScreen(gameId: String, onClose: () -> Unit, onPremium: () -> Unit) {
+fun PlayScreen(gameId: String, onClose: () -> Unit, onPremium: () -> Unit, puzzle: Boolean = false) {
     val context = LocalContext.current
     val c = context.container
-    val url = remember(gameId) { c.playUrl(gameId) }
+    val url = remember(gameId, puzzle) { c.playUrl(gameId, puzzle) }
     val soundOn = remember { c.settings.soundOn.value }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
@@ -116,6 +121,11 @@ fun PlayScreen(gameId: String, onClose: () -> Unit, onPremium: () -> Unit) {
                     onClose = { closeOnce() },
                     onFinished = { },   // finishGame already updated the cache (screens observe it) and queued a sync
                     onPremium = { premiumOnce() },
+                    onShare = { text ->
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_TEXT, text)
+                        context.startActivity(android.content.Intent.createChooser(send, "Share your puzzle result"))
+                    },
                 ),
                 "BhejaAndroid",
             )

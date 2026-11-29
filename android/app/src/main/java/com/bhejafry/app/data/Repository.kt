@@ -101,6 +101,11 @@ class Repository(
     suspend fun upcoming(days: Int = 7) = call { upcoming(days) }.onSuccess { cache.applyUpcoming(it) }
     suspend fun stats() = call { stats() }.onSuccess { cache.applyStats(it) }
     suspend fun billingConfig() = call { billingConfig() }.onSuccess { cache.applyBillingConfig(it) }
+    suspend fun review() = call { review() }.onSuccess { cache.applyReview(it) }
+    /** Online only: the shared puzzle and its leaderboard. */
+    suspend fun puzzle() = call { puzzle() }
+    suspend fun puzzleStart(gameId: String) = call { startPuzzle(gameId, PuzzleStartRequest(puzzle = true)) }
+    suspend fun puzzleFinish(sessionId: String, body: kotlinx.serialization.json.JsonObject) = call { finishPlay(sessionId, body) }
     suspend fun journalList(kind: String) = call { journalList(kind) }.onSuccess { cache.applyJournal(kind, it) }
 
     suspend fun syncPlays(plays: List<OutboxPlay>) = call { syncPlays(SyncPlaysRequest(plays)) }

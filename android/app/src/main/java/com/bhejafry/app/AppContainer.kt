@@ -90,7 +90,7 @@ class AppContainer(context: Context) {
     val offline: StateFlow<Boolean> = combine(connectivity.online, repository.reachable) { online, reachable -> !online || !reachable }
         .stateIn(appScope, SharingStarted.Eagerly, !connectivity.online.value)
 
-    val playEngine = PlayEngine(cache, json, isOnline = { !offline.value }, onRecorded = { sync.requestSync() })
+    val playEngine = PlayEngine(cache, json, isOnline = { !offline.value }, onRecorded = { sync.requestSync() }, repo = repository)
 
     val reminders = com.bhejafry.app.reminders.ReminderScheduler(context)
 
@@ -104,8 +104,8 @@ class AppContainer(context: Context) {
     }
 
     /** Games ship in the APK (assets/web) and are served by WebViewAssetLoader; no token in the URL. */
-    fun playUrl(gameId: String): String =
-        "https://$ASSET_HOST/play.html?game=${android.net.Uri.encode(gameId)}&android=1"
+    fun playUrl(gameId: String, puzzle: Boolean = false): String =
+        "https://$ASSET_HOST/play.html?game=${android.net.Uri.encode(gameId)}&android=1${if (puzzle) "&puzzle=1" else ""}"
 
     companion object { const val ASSET_HOST = "appassets.androidplatform.net" }
 }

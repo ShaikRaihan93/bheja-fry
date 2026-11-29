@@ -1,11 +1,13 @@
 // Game host: loads one game module, runs intro → countdown → play → results, and talks to the API.
 // URL: /play.html?game=<id>[&dev=1&level=N]   Android adds  #token=<jwt>&android=1
 import { el, createRng, sfx, sleep } from './game-kit.js';
+import { startMonitoring } from './monitoring.js';
 
 const params = new URLSearchParams(location.search);
 const hash = new URLSearchParams(location.hash.slice(1));
 const gameId = params.get('game');
 const devMode = params.get('dev') === '1';
+const puzzleMode = params.get('puzzle') === '1';     // today's shared puzzle (same game, seed and level for everyone)
 const bridge = window.BhejaAndroid || null;          // injected by the Android WebView
 // Newer Android builds run games from bundled files and keep scores themselves (works offline, syncs later)
 const nativeEngine = !!(bridge && typeof bridge.startGame === 'function');
@@ -120,7 +122,8 @@ async function boot() {
       game: { id: gameId, name: mod.title, category: mod.category, description: '' } };
   } else if (nativeEngine) {
     try {
-      session = callNative('startGame', gameId);
+      if (puzzleMode && typeof bridge.puzzleStart !== 'function') return fatal('Update the app to play the daily puzzle.');
+      session = callNative(puzzleMode ? 'puzzleStart' : 'startGame', gameId);
     } catch (e) {
       if (e.status === 403) return locked(e.data);
       return fatal(e.message);
@@ -128,7 +131,7 @@ async function boot() {
   } else {
     if (!token) { location.href = '/#/login?next=' + encodeURIComponent(location.pathname + location.search); return; }
     try {
-      session = await api(`/play/${gameId}/start`, {});
+      session = await api(`/play/${gameId}/start`, puzzleMode ? { puzzle: true } : {});
     } catch (e) {
       if (e.status === 401) { if (bridge) return bridge.close(); location.href = '/#/login'; return; }
       if (e.status === 403) return locked(e.data);
@@ -162,10 +165,14 @@ function locked(data) {
 
 function intro() {
   const howTo = mod.howTo || [];
+  const pz = session.puzzle;
   showScreen(
-    el('span', { class: 'chip' }, CATEGORY_LABEL[game.category] || game.category),
+    el('span', { class: 'chip' }, pz ? `🧩 Daily Puzzle #${pz.number}` : (CATEGORY_LABEL[game.category] || game.category)),
     el('h1', {}, game.name),
     mod.unscored ? null : el('div', { class: 'level-pill' }, `Level ${session.level}`, levelDots(session.level)),
+    pz ? el('p', { class: 'review-note' }, pz.counts ? 'Everyone gets the same puzzle today. Your first try goes on the leaderboard.'
+      : 'You’ve already played today’s puzzle. This one is just for practice; your rank stays the same.') : null,
+    !pz && session.review?.length ? el('p', { class: 'review-note' }, `🔁 ${session.review.length} item${session.review.length === 1 ? '' : 's'} you missed before will come back in this game.`) : null,
     el('ol', { class: 'howto' }, howTo.map((t, i) => el('li', {}, el('span', {}, i + 1), el('div', {}, t)))),
     el('button', { class: 'bf-btn', style: { minWidth: '220px' }, onclick: countdown }, 'Let’s go'),
   );
@@ -193,6 +200,8 @@ function start() {
     level: session.level,
     seed: session.seed,
     rng,
+    // spaced repetition: keys of items this player missed before and that are due today (English games only)
+    review: Array.isArray(session.review) ? session.review.slice(0, 6) : [],
     durationSec: mod.durationSec || 60,
     hud: {
       setScore: (n) => { hudScore.textContent = n; },
@@ -233,7 +242,7 @@ async function onFinish(root, result) {
   if (!devMode) {
     try {
       out = nativeEngine
-        ? callNative('finishGame', session.sessionId, JSON.stringify({ score, accuracy, durationMs, stats: result?.stats || {} }))
+        ? callNative(session.puzzle ? 'puzzleFinish' : 'finishGame', session.sessionId, JSON.stringify({ score, accuracy, durationMs, stats: result?.stats || {} }))
         : await api(`/play/sessions/${session.sessionId}/finish`, { score, accuracy, durationMs, stats: result?.stats || {} });
     } catch (e) {
       console.error(e);
@@ -262,13 +271,41 @@ function results(out) {
       el('div', {}, el('b', {}, Math.round(out.accuracy * 100) + '%'), el('small', {}, 'Accuracy')),
       el('div', {}, el('b', {}, (out.best ?? out.score).toLocaleString()), el('small', {}, 'Best')),
       el('div', {}, el('b', {}, out.levelAfter), el('small', {}, lvl))),
-    out.daily ? el('p', {}, `Today’s thali: ${out.daily.done} / ${out.daily.total} done`) : null,
+    out.puzzle ? puzzleBox(out.puzzle) : null,
+    out.daily && !out.puzzle ? el('p', {}, `Today’s thali: ${out.daily.done} / ${out.daily.total} done`) : null,
+    reviewNote(out.review),
     out.offline ? el('p', { style: { fontSize: '13px' } }, '📴 Saved on your phone. It syncs when you’re back online.') : null,
     out.error ? el('p', { style: { color: 'var(--bf-danger)' } }, out.error) : null,
     el('div', { class: 'btn-row' },
       el('button', { class: 'bf-btn secondary', onclick: () => location.reload() }, 'Play again'),
       nextBtn),
   );
+}
+
+function reviewNote(r) {
+  if (!r || !(r.missed || r.cleared || r.mastered)) return null;
+  const bits = [];
+  if (r.missed) bits.push(`${r.missed} missed item${r.missed === 1 ? '' : 's'} will come back tomorrow`);
+  if (r.cleared) bits.push(`${r.cleared} review item${r.cleared === 1 ? '' : 's'} cleared`);
+  if (r.mastered) bits.push(`${r.mastered} mastered for good`);
+  return el('p', { class: 'review-note' }, '🔁 ' + bits.join(' · ') + '.');
+}
+
+function puzzleBox(p) {
+  const text = `Bheja Fry Daily Puzzle #${p.number} 🧩 ${game.name}: ${Number(p.score).toLocaleString()} pts, rank ${p.rank} of ${p.players}`;
+  const shareBtn = el('button', { class: 'bf-btn secondary', style: { marginTop: '8px' }, onclick: async (e) => {
+    try {
+      if (bridge?.share) bridge.share(text);
+      else if (navigator.share) await navigator.share({ text });
+      else { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied!'; }
+    } catch (_) { /* share cancelled */ }
+  } }, 'Share result');
+  return el('div', { class: 'puzzle-result' },
+    el('small', {}, `Daily Puzzle #${p.number}`),
+    el('b', {}, `Rank ${p.rank} of ${p.players}`),
+    el('small', {}, p.players > 1 ? `You beat ${p.beat}% of players` : 'First on the board today!'),
+    p.counted ? null : el('div', { class: 'review-note', style: { marginTop: '6px' } }, `Practice round. Your ranked score is ${Number(p.score).toLocaleString()}.`),
+    el('div', {}, shareBtn));
 }
 
 function calmResults(result, out) {
@@ -285,3 +322,4 @@ function calmResults(result, out) {
 }
 
 boot();
+startMonitoring();

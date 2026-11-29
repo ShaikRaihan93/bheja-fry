@@ -35,10 +35,10 @@ class SecurityConfig {
             .headers { h ->
                 h.frameOptions { it.sameOrigin() }
                 h.contentSecurityPolicy { it.policyDirectives(
-                    "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; " +
+                    "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client https://browser.sentry-cdn.com; " +
                     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; " +
                     "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleusercontent.com; media-src 'self' data: blob:; " +
-                    "frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; " +
+                    "frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io; " +
                     "frame-ancestors 'self'; form-action 'self' https://checkout.stripe.com") }
             }
             .authorizeHttpRequests { a ->

@@ -75,7 +75,12 @@ export default {
       return entries[entries.length - 1][0];
     };
     const used = new Set();
+    const byStart = new Map(all.map((p) => [p.s, p]));
+    const reviewQ = (ctx.review || []).map((k) => byStart.get(k)).filter(Boolean);
+    const reviewLog = [];
     function pickProverb() {
+      // a due review proverb on rounds 2, 4, 6, 8
+      if (reviewQ.length && round % 2 === 0) { const p = reviewQ.shift(); used.add(p); p.review = true; return p; }
       const d = Number(pickW({ 1: wD[0], 2: wD[1], 3: wD[2] }));
       let pool = all.filter((p) => p.d === d && !used.has(p));
       if (!pool.length) pool = all.filter((p) => !used.has(p));
@@ -136,6 +141,7 @@ export default {
       clearKb();
       wrap.replaceChildren();
       const p = pickProverb();
+      currentReview = !!p.review;
       let mode = pickW(wM);
       let blank = null;
       if (mode === 'word') { blank = blankWord(p); if (!blank) mode = 'end'; }
@@ -146,7 +152,10 @@ export default {
       else renderWord(p, blank);
     }
 
-    function card(...children) { return el('div', { class: 'pp-card pp-enter' }, ...children); }
+    let currentReview = false;
+    function card(...children) {
+      return el('div', { class: 'pp-card pp-enter' }, currentReview ? el('span', { class: 'bf-review-tag' }, '🔁 Review') : null, ...children);
+    }
 
     function renderEnd(p) {
       const blankEl = el('span', { class: 'pp-blank' }, ' ? ');
@@ -220,6 +229,7 @@ export default {
     function resolve(ok, p, c, box, btn, mean, body, isMeaning = false, mult = 1) {
       busy = true;
       answered++;
+      reviewLog.push({ k: p.s, ok });
       const secs = (performance.now() - startAt) / 1000;
       if (box) {
         [...box.children].forEach((b) => {
@@ -292,7 +302,7 @@ export default {
       ctx.hud.setScore(score);
       const denom = answered + (!completed && !busy && round > 0 ? 1 : 0);
       ctx.finish({ score, accuracy: denom ? right / denom : 0,
-        stats: { correct: right, answered, timeBonus: bonus, typed: modeCount.word, meaning: modeCount.meaning } });
+        stats: { correct: right, answered, timeBonus: bonus, typed: modeCount.word, meaning: modeCount.meaning, review: reviewLog } });
     }
 
     timer = ctx.startTimer(75, () => end(false));

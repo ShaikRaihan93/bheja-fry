@@ -26,10 +26,12 @@ class PlayService {
     private final StatsService stats
     private final PlaySessionRepository sessions
     private final GameProgressRepository progressRepo
+    private final ReviewService reviews
+    private final PuzzleService puzzles
     private final SecureRandom random = new SecureRandom()
 
     PlayService(GameCatalog catalog, UserService users, DailyService daily, GameService games, StatsService stats,
-                PlaySessionRepository sessions, GameProgressRepository progressRepo) {
+                PlaySessionRepository sessions, GameProgressRepository progressRepo, ReviewService reviews, PuzzleService puzzles) {
         this.catalog = catalog
         this.users = users
         this.daily = daily
@@ -37,14 +39,18 @@ class PlayService {
         this.stats = stats
         this.sessions = sessions
         this.progressRepo = progressRepo
+        this.reviews = reviews
+        this.puzzles = puzzles
     }
 
     @Transactional
-    Map start(Long userId, String gameId) {
+    Map start(Long userId, String gameId, boolean puzzle = false) {
         User user = users.get(userId)
         GameDef g = catalog.find(gameId)
         if (g == null) throw ApiException.notFound('Unknown game.')
-        List<String> picks = daily.picks(user, stats.today())
+        LocalDate today = stats.today()
+        if (puzzle) return startPuzzle(user, g, today)
+        List<String> picks = daily.picks(user, today)
         if (!daily.isUnlocked(user, g, picks)) {
             throw new ApiException(HttpStatus.FORBIDDEN, 'LOCKED', "${g.name} isn't on today's thali. Go Premium to play every game, every day.")
         }
@@ -52,8 +58,23 @@ class PlayService {
         PlaySession s = sessions.save(new PlaySession(
             id: UUID.randomUUID().toString(), userId: userId, gameId: gameId,
             level: p?.level ?: 1, seed: random.nextInt() & 0x7fffffff, startedAt: Instant.now()))
-        [sessionId: s.id, level: s.level, seed: s.seed,
-         game: [id: g.id, name: g.name, category: g.category.name(), description: g.description, unscored: g.unscored]]
+        [sessionId: s.id, level: s.level, seed: s.seed, review: reviews.due(userId, gameId, today), game: gameView(g)]
+    }
+
+    /** Today's shared puzzle: same game, seed and level for everyone, free for all, no review items mixed in. */
+    private Map startPuzzle(User user, GameDef g, LocalDate today) {
+        Map p = PuzzleService.forDate(today)
+        if (p.gameId != g.id) throw new ApiException(HttpStatus.CONFLICT, 'PUZZLE_CHANGED', "Today's puzzle is a different game. Refresh and try again.")
+        boolean counts = puzzles.result(user.id, today) == null
+        PlaySession s = sessions.save(new PlaySession(
+            id: UUID.randomUUID().toString(), userId: user.id, gameId: g.id, level: p.level as int, seed: p.seed as long,
+            startedAt: Instant.now(), puzzleDate: today))
+        [sessionId: s.id, level: s.level, seed: s.seed, review: [], game: gameView(g),
+         puzzle: [number: p.number, date: today.toString(), counts: counts]]
+    }
+
+    private static Map gameView(GameDef g) {
+        [id: g.id, name: g.name, category: g.category.name(), description: g.description, unscored: g.unscored]
     }
 
     @Transactional
@@ -68,7 +89,14 @@ class PlayService {
 
         Map day = games.today(user)
         String next = day.games.find { !it.playedToday && it.id != s.gameId }?.id
-        applied + [bhejaScore: stats.summary(userId).bhejaScore, daily: [done: day.done, total: day.total], nextGameId: next]
+        Map out = applied + [bhejaScore: stats.summary(userId).bhejaScore, daily: [done: day.done, total: day.total], nextGameId: next]
+        if (s.puzzleDate != null) {
+            boolean counted = puzzles.record(userId, s.puzzleDate, s.gameId, applied.score as int, applied.accuracy as double, s.durationMs ?: 0L)
+            Map p = PuzzleService.forDate(s.puzzleDate)
+            out.puzzle = [number: p.number, counted: counted] + (puzzles.result(userId, s.puzzleDate) ?: [:])
+            out.nextGameId = null
+        }
+        out
     }
 
     /** Records a finished game and moves the player's level/best. Shared by online finishes and offline sync. */
@@ -79,23 +107,29 @@ class PlayService {
         s.score = sc
         s.accuracy = acc
         s.durationMs = Math.max(0d, Math.min((double) MAX_SESSION.toMillis(), (durationMs ?: 0) as double)) as long
-        String json = statsBody ? JsonOutput.toJson(statsBody) : null
+        Object review = statsBody?.review
+        Map kept = statsBody ? statsBody.findAll { it.key != 'review' } : null
+        if (review instanceof List && kept != null) kept.reviewed = (review as List).size()
+        String json = kept ? JsonOutput.toJson(kept) : null
         s.statsJson = json && json.length() <= 4000 ? json : null
         s.finishedAt = finishedAt
         s.playDate = LocalDate.ofInstant(finishedAt, stats.zone())
         sessions.save(s)
 
-        GameProgress p = progressRepo.findByUserIdAndGameId(s.userId, s.gameId).orElse(null) ?: new GameProgress(userId: s.userId, gameId: s.gameId, level: s.level)
+        GameProgress p = progressRepo.findByUserIdAndGameId(s.userId, s.gameId).orElse(null) ?: new GameProgress(userId: s.userId, gameId: s.gameId, level: s.puzzleDate ? 1 : s.level)
         Integer previousBest = p.bestScore
         int levelBefore = p.level
         p.plays++
         if (p.lastPlayedAt == null || finishedAt.isAfter(p.lastPlayedAt)) p.lastPlayedAt = finishedAt
         if (!g.unscored) {
             p.bestScore = Math.max(previousBest ?: 0, sc)
-            p.level = nextLevel(p.level, acc)
+            // a puzzle is played at a fixed level for everyone, so it doesn't move the player's own level
+            if (s.puzzleDate == null) p.level = nextLevel(p.level, acc)
         }
         progressRepo.save(p)
-        [score: sc, accuracy: acc, best: p.bestScore ?: 0, isBest: !g.unscored && sc > 0 && (previousBest == null || sc > previousBest),
+        // no review items in the shared puzzle (it must be the same for everyone)
+        Map reviewed = s.puzzleDate == null ? reviews.record(s.userId, s.gameId, review, s.playDate) : null
+        [review: reviewed, score: sc, accuracy: acc, best: p.bestScore ?: 0, isBest: !g.unscored && sc > 0 && (previousBest == null || sc > previousBest),
          levelBefore: levelBefore, levelAfter: p.level]
     }
 

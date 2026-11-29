@@ -41,4 +41,8 @@ class PlaySession {
 
     @Column(name = 'stats_json', columnDefinition = 'TEXT')
     String statsJson
+
+    /** Set when this is an attempt at that day's shared puzzle. */
+    @Column(name = 'puzzle_date')
+    LocalDate puzzleDate
 }

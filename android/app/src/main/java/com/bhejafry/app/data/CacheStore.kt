@@ -83,6 +83,12 @@ class CacheStore(context: Context, private val json: Json) {
 
     fun applyStats(stats: Stats) = update { it.copy(stats = stats, statsUpdatedAt = System.currentTimeMillis()) }
 
+    fun applyReview(r: ReviewOverview) = update { d ->
+        // keys answered in plays that haven't synced yet stay out, so they aren't asked twice
+        val answered = d.outbox.flatMap { reviewKeys(it) }.toSet()
+        d.copy(review = r.games.mapValues { (g, v) -> v.due.filterNot { "$g|$it" in answered } })
+    }
+
     fun applyBillingConfig(cfg: BillingConfig) = update { it.copy(billingConfig = cfg) }
 
     fun applyJournal(kind: String, server: List<JournalItem>) = update { d ->
@@ -111,4 +117,13 @@ internal fun maxNullable(a: Int?, b: Int?): Int? = when {
     a == null -> b
     b == null -> a
     else -> maxOf(a, b)
+}
+
+/** "gameId|key" for every review item recorded in a queued play's stats.review. */
+internal fun reviewKeys(p: OutboxPlay): List<String> {
+    val list = (p.stats as? kotlinx.serialization.json.JsonObject)?.get("review") as? kotlinx.serialization.json.JsonArray ?: return emptyList()
+    return list.mapNotNull { e ->
+        val k = ((e as? kotlinx.serialization.json.JsonObject)?.get("k") as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+        k?.let { "${p.gameId}|$it" }
+    }
 }

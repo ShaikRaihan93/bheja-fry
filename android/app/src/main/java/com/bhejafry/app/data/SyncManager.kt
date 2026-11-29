@@ -96,6 +96,7 @@ class SyncManager(
             async { repo.daily() },
             async { repo.upcoming(7) },
             async { repo.stats() },
+            async { repo.review() },
         ) + kinds.map { k -> async { repo.journalList(k) } }
         val all = results.awaitAll()
         val firstErr = all.firstOrNull { it.isFailure }?.exceptionOrNull()

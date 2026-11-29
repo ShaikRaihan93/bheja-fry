@@ -37,7 +37,21 @@ management:
       exposure:
         include: health,info
 
+# Error tracking. Empty DSN = disabled. No personal data is sent (no IPs, cookies or request bodies).
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${SENTRY_ENVIRONMENT:local}
+  traces-sample-rate: ${SENTRY_TRACES_SAMPLE_RATE:0.0}
+  send-default-pii: false
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: info
+
 bhejafry:
+  # Browser error tracking (a public Sentry DSN for the web project); empty = off
+  monitoring:
+    web-dsn: ${SENTRY_WEB_DSN:}
+    environment: ${SENTRY_ENVIRONMENT:local}
   # Day boundaries (daily picks, streaks) use this zone.
   zone: ${APP_ZONE:Asia/Kolkata}
   base-url: ${APP_BASE_URL:http://localhost:8096}

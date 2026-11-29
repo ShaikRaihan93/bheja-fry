@@ -62,6 +62,8 @@ data class CacheData(
     val journal: Map<String, List<JournalItem>> = emptyMap(),
     val outbox: List<OutboxPlay> = emptyList(),
     val journalOutbox: List<QueuedJournal> = emptyList(),
+    /** English game id -> review keys due today (spaced repetition), from GET /api/review. */
+    val review: Map<String, List<String>> = emptyMap(),
     /** Shown once on Home after the server rejected offline plays. */
     val syncNotice: String? = null,
 )

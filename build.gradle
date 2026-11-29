@@ -35,6 +35,10 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-actuator'
 
+	// Error tracking: off unless SENTRY_DSN is set; logback errors (incl. unhandled 500s) become Sentry events
+	implementation 'io.sentry:sentry-spring-boot-starter-jakarta:7.14.0'
+	implementation 'io.sentry:sentry-logback:7.14.0'
+
 	// Database: MariaDB + Flyway migrations
 	implementation 'org.flywaydb:flyway-core'
 	implementation 'org.flywaydb:flyway-mysql'

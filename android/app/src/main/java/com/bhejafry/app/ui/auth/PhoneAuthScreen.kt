@@ -60,6 +60,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -137,6 +142,7 @@ private fun ErrorBox(text: String?) {
 }
 
 @Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 private fun PhoneStepContent(s: PhoneUiState, vm: PhoneAuthViewModel) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -158,13 +164,19 @@ private fun PhoneStepContent(s: PhoneUiState, vm: PhoneAuthViewModel) {
             placeholder = { Text("98765 43210") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { vm.sendCode() }),
+            // Some keyboards' number pads report the ✓ key as Go/Send or as a plain Enter key instead of Done: handle them all.
+            keyboardActions = KeyboardActions(onDone = { vm.sendCode() }, onGo = { vm.sendCode() }, onSend = { vm.sendCode() }, onNext = { vm.sendCode() }),
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surface,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
             ),
-            modifier = Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = "Mobile number" },
+            modifier = Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = "Mobile number" }
+                .onPreviewKeyEvent { e ->
+                    val enter = e.key == Key.Enter || e.key == Key.NumPadEnter
+                    if (enter && e.type == KeyEventType.KeyUp) vm.sendCode()
+                    enter
+                },
         )
     }
     Text(

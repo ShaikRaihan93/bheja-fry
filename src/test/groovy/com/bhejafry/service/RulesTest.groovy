@@ -67,4 +67,31 @@ class RulesTest {
         assert Tiers.of(700) == 'Masaledar'
         assert Tiers.of(1000) == 'Bheja Master'
     }
+
+    @Test
+    void 'review boxes: a miss comes back tomorrow, correct answers space it out until mastered'() {
+        assert ReviewService.next(null, null, false, TODAY) == [1, TODAY.plusDays(1)]
+        assert ReviewService.next(null, null, true, TODAY) == null                     // never missed: nothing to track
+        assert ReviewService.next(1, TODAY.plusDays(1), true, TODAY) == null           // not due yet
+        assert ReviewService.next(1, TODAY, true, TODAY) == [2, TODAY.plusDays(3)]
+        assert ReviewService.next(2, TODAY, true, TODAY) == [3, TODAY.plusDays(7)]
+        assert ReviewService.next(3, TODAY.minusDays(2), true, TODAY) == [4, TODAY.plusDays(16)]
+        assert ReviewService.next(4, TODAY, true, TODAY) == [5, null]
+        assert ReviewService.next(3, TODAY, false, TODAY) == [1, TODAY.plusDays(1)]
+    }
+
+    @Test
+    void 'daily puzzle is the same for a date, cycles through every game, and ranks fairly'() {
+        assert PuzzleService.forDate(TODAY) == PuzzleService.forDate(LocalDate.of(2026, 11, 27))
+        assert PuzzleService.forDate(PuzzleService.EPOCH).number == 1
+        int n = PuzzleService.POOL.size()
+        List<String> cycle = (0..<n).collect { PuzzleService.forDate(PuzzleService.EPOCH.plusDays(it)).gameId }
+        assert cycle.toSet() == PuzzleService.POOL.toSet()
+        assert PuzzleService.forDate(TODAY).seed != PuzzleService.forDate(TODAY.plusDays(1)).seed
+        assert PuzzleService.beat(1, 1) == 100
+        assert PuzzleService.beat(1, 5) == 100 && PuzzleService.beat(5, 5) == 0 && PuzzleService.beat(3, 5) == 50
+        assert PuzzleService.shortName('Priya Sharma') == 'Priya S.'
+        assert PuzzleService.shortName('Ravi') == 'Ravi'
+        assert PuzzleService.shortName('  ') == ''  || PuzzleService.shortName('  ') == 'Player'
+    }
 }

@@ -73,17 +73,30 @@ export default {
     const dW = L <= 2 ? [1, 0, 0] : L <= 4 ? [0.6, 0.4, 0] : L <= 6 ? [0.2, 0.6, 0.2] : L <= 8 ? [0.05, 0.45, 0.5] : [0, 0.3, 0.7];
     const antP = L <= 3 ? 0 : L <= 5 ? 0.25 : L <= 7 ? 0.35 : 0.45;
     const used = new Set();
-    let lastMode = 'syn';
+    let lastMode = 'syn', asked = 0;
+    // review items ("syn:word" / "ant:word") come back on every other question near the start
+    const reviewQ = (ctx.review || []).map((k) => {
+      const [m, ...rest] = String(k).split(':');
+      const e = headIdx.has(rest.join(':')) ? entries[headIdx.get(rest.join(':'))] : null;
+      return e ? { e, mode: m === 'ant' && e.ant.length ? 'ant' : 'syn' } : null;
+    }).filter(Boolean);
+    const reviewLog = [];
     function makeQ() {
+      asked++;
+      const rv = reviewQ.length && asked % 2 === 0 ? reviewQ.shift() : null;
+      let e, mode;
+      if (rv) { ({ e, mode } = rv); }
+      else {
       let r = rng(), d = 3;
       if ((r -= dW[0]) < 0) d = 1; else if ((r -= dW[1]) < 0) d = 2;
       const wantAnt = rng.chance(antP);
       let pool = entries.filter((e) => e.d === d && !used.has(e.i) && (!wantAnt || e.ant.length));
       if (!pool.length) pool = entries.filter((e) => !used.has(e.i) && (!wantAnt || e.ant.length));
       if (!pool.length) { used.clear(); pool = entries.filter((e) => !wantAnt || e.ant.length); }
-      const e = rng.pick(pool);
+      e = rng.pick(pool);
+      mode = wantAnt ? 'ant' : 'syn';
+      }
       used.add(e.i);
-      const mode = wantAnt ? 'ant' : 'syn';
       const answer = rng.pick(mode === 'ant' ? e.ant : e.syn);
       const bad = forbidden(e);
       const opts = [answer];
@@ -96,7 +109,7 @@ export default {
       others.sort((a, b) => Math.abs(a.length - answer.length) - Math.abs(b.length - answer.length));
       const near = rng.shuffle(others.slice(0, 24));
       for (const w of near) { if (opts.length >= 4) break; if (!opts.includes(w)) opts.push(w); }
-      return { e, mode, answer, opts: rng.shuffle(opts) };
+      return { e, mode, answer, opts: rng.shuffle(opts), review: !!rv };
     }
 
     let score = 0, streak = 0, best = 0, right = 0, wrongN = 0, over = false, locked = false, q = null, shownAt = 0;
@@ -129,7 +142,8 @@ export default {
       if (q.mode !== lastMode) { banner.classList.remove('flip'); void banner.offsetWidth; banner.classList.add('flip'); }
       lastMode = q.mode;
       wordEl.textContent = q.e.word;
-      ask.replaceChildren(q.mode === 'ant' ? el('span', {}, 'Pick the ', el('b', {}, 'opposite')) : el('span', {}, 'Pick the word that means the ', el('b', {}, 'same')));
+      ask.replaceChildren(q.mode === 'ant' ? el('span', {}, 'Pick the ', el('b', {}, 'opposite')) : el('span', {}, 'Pick the word that means the ', el('b', {}, 'same')),
+        q.review ? el('span', { class: 'bf-review-tag' }, '🔁 Review') : null);
       card.classList.remove('good', 'bad', 'enter'); void card.offsetWidth; card.classList.add('enter');
       choices.replaceChildren(...q.opts.map((o) => el('button', { class: 'bf-choice' + (o.length > 13 ? ' xlong' : o.length > 10 ? ' long' : ''), type: 'button',
         onpointerdown: (ev) => { ev.preventDefault(); answer(ev.currentTarget, o); } }, o)));
@@ -140,6 +154,7 @@ export default {
       if (over || locked || !q) return;
       locked = true;
       const ok = o === q.answer;
+      reviewLog.push({ k: `${q.mode}:${q.e.word}`, ok });
       [...choices.children].forEach((b) => {
         if (b.textContent === q.answer) b.classList.add('good');
         else if (b !== btn) b.classList.add('dim');
@@ -177,7 +192,7 @@ export default {
       timeouts.forEach(clearTimeout); timeouts.clear();
       window.removeEventListener('keydown', onKey);
       const total = right + wrongN;
-      ctx.finish({ score, accuracy: total ? right / total : 0, stats: { correct: right, wrong: wrongN, bestStreak: best } });
+      ctx.finish({ score, accuracy: total ? right / total : 0, stats: { correct: right, wrong: wrongN, bestStreak: best, review: reviewLog.slice(-60) } });
     });
     meter(false);
     next();

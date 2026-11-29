@@ -62,6 +62,8 @@ class PlayEngine(
     private val json: Json,
     private val isOnline: () -> Boolean,
     private val onRecorded: () -> Unit,
+    /** Server calls for the daily puzzle (online only); the bridge runs on a WebView background thread, so blocking is fine. */
+    private val repo: Repository? = null,
 ) {
     private data class LocalSession(val gameId: String, val level: Int, val seed: Long)
 
@@ -84,6 +86,7 @@ class PlayEngine(
             put("sessionId", sessionId)
             put("level", game.level)
             put("seed", seed)
+            put("review", buildJsonArray { d.review[game.id].orEmpty().take(6).forEach { add(JsonPrimitive(it)) } })
             put("game", buildJsonObject {
                 put("id", game.id)
                 put("name", game.name)
@@ -114,6 +117,13 @@ class PlayEngine(
             val isBest = score > 0 && score > (prevBest ?: 0)
             val best = maxNullable(prevBest, score)
 
+            // spaced repetition: anything answered drops out of today's due list; the server does the real scheduling on sync
+            val answers = reviewAnswers(stats)
+            val dueBefore = d.review[session.gameId].orEmpty()
+            val review = if (answers.isEmpty()) d.review else d.review + (session.gameId to dueBefore.filterNot { it in answers.keys })
+            val missed = answers.count { !it.value }
+            val cleared = answers.count { it.value && it.key in dueBefore }
+
             val play = OutboxPlay(
                 id = UUID.randomUUID().toString(), gameId = session.gameId, level = levelBefore, seed = session.seed,
                 score = score, accuracy = accuracy, durationMs = durationMs, finishedAt = Dates.nowIso(), stats = stats,
@@ -138,11 +148,44 @@ class PlayEngine(
                 val next = picks.firstOrNull { it != session.gameId && it !in playedToday }
                 put("nextGameId", next?.let { JsonPrimitive(it) } ?: JsonNull)
                 put("offline", !isOnline())
+                if (answers.isNotEmpty()) put("review", buildJsonObject { put("missed", missed); put("cleared", cleared); put("mastered", 0) })
             }
-            d.copy(games = games, playedByDate = playedByDate, outbox = d.outbox + play)
+            d.copy(games = games, playedByDate = playedByDate, outbox = d.outbox + play, review = review)
         }
         onRecorded()
         return out.toString()
+    }
+
+    /** key -> answered right (a miss anywhere in the game wins). */
+    private fun reviewAnswers(stats: JsonElement): Map<String, Boolean> {
+        val list = (stats as? JsonObject)?.get("review") as? kotlinx.serialization.json.JsonArray ?: return emptyMap()
+        val out = LinkedHashMap<String, Boolean>()
+        list.forEach { e ->
+            val o = e as? JsonObject ?: return@forEach
+            val k = (o["k"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return@forEach
+            val ok = (o["ok"] as? JsonPrimitive)?.content == "true"
+            out[k] = (out[k] ?: true) && ok
+        }
+        return out
+    }
+
+    // ---- daily puzzle: straight to the server (it needs the shared leaderboard) ----
+
+    fun puzzleStart(gameId: String): String = remote { repo -> repo.puzzleStart(gameId) }
+
+    fun puzzleFinish(sessionId: String, resultJson: String): String {
+        val body = runCatching { json.parseToJsonElement(resultJson).jsonObject }.getOrElse { JsonObject(emptyMap()) }
+        return remote { repo -> repo.puzzleFinish(sessionId, body) }.also { if (!it.contains("\"error\"")) onRecorded() }
+    }
+
+    private fun remote(block: suspend (Repository) -> Result<JsonObject>): String {
+        val r = repo ?: return error("OFFLINE", "The daily puzzle needs a connection.")
+        val res = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { block(r) }
+        return res.fold({ it.toString() }, { e ->
+            val ae = e as? ApiException
+            if (ae?.isNetwork == true) error("OFFLINE", "The daily puzzle needs a connection. Your thali games still work offline.")
+            else error(ae?.code ?: "ERROR", e.message ?: "Something went wrong.")
+        })
     }
 
     fun journalSave(kind: String, dataJson: String): String {

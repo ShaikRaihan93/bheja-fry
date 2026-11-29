@@ -54,12 +54,13 @@ object Routes {
     const val PHONE = "phone"
     const val GOALS = "goals?edit={edit}"
     const val MAIN = "main"
-    const val PLAY = "play/{gameId}"
+    const val PLAY = "play/{gameId}?puzzle={puzzle}"
     const val PREMIUM = "premium"
     const val WEEKLY = "weekly"
+    const val PUZZLE = "puzzle"
 
     fun goals(edit: Boolean) = "goals?edit=$edit"
-    fun play(gameId: String) = "play/$gameId"
+    fun play(gameId: String, puzzle: Boolean = false) = "play/$gameId?puzzle=$puzzle"
 
     val signedOutRoutes = setOf(SPLASH, ONBOARDING, AUTH, PHONE)
 }
@@ -145,11 +146,16 @@ fun BhejaRoot() {
                 onPremium = { nav.navigate(Routes.PREMIUM) },
                 onEditGoals = { nav.navigate(Routes.goals(true)) },
                 onWeekly = { nav.navigate(Routes.WEEKLY) },
+                onPuzzle = { nav.navigate(Routes.PUZZLE) },
             )
         }
-        composable(Routes.PLAY, arguments = listOf(navArgument("gameId") { type = NavType.StringType })) { entry ->
+        composable(Routes.PLAY, arguments = listOf(
+            navArgument("gameId") { type = NavType.StringType },
+            navArgument("puzzle") { type = NavType.BoolType; defaultValue = false },
+        )) { entry ->
             PlayScreen(
                 gameId = entry.arguments?.getString("gameId").orEmpty(),
+                puzzle = entry.arguments?.getBoolean("puzzle") ?: false,
                 onClose = { nav.popBackStack() },
                 onPremium = { nav.navigate(Routes.PREMIUM) { popUpTo(Routes.PLAY) { inclusive = true } } },
             )
@@ -159,6 +165,9 @@ fun BhejaRoot() {
         }
         composable(Routes.WEEKLY) {
             WeeklyScreen(onBack = { nav.popBackStack() })
+        }
+        composable(Routes.PUZZLE) {
+            com.bhejafry.app.ui.home.PuzzleScreen(onBack = { nav.popBackStack() }, onPlay = { nav.navigate(Routes.play(it, puzzle = true)) })
         }
     }
 }
@@ -171,7 +180,7 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 }
 
 @Composable
-private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEditGoals: () -> Unit, onWeekly: () -> Unit) {
+private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEditGoals: () -> Unit, onWeekly: () -> Unit, onPuzzle: () -> Unit) {
     val tabs = rememberNavController()
     val offline by LocalContext.current.container.offline.collectAsStateWithLifecycle()
     val current by tabs.currentBackStackEntryAsState()
@@ -206,6 +215,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
                     onPremium = onPremium,
                     onSeeAll = { cat -> tabs.goTo(if (cat == null) "games" else "games?cat=$cat") },
                     onWeekly = onWeekly,
+                    onPuzzle = onPuzzle,
                 )
             }
             composable(
