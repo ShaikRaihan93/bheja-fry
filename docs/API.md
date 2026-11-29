@@ -41,7 +41,7 @@ Playing is done by the web page `/play.html?game=<id>`. Android opens it in a We
 ## Stats
 Skills (radar axes): `ATTENTION`, `WORKING_MEMORY`, `SPEED` (processing speed), `FLEXIBILITY` (mental flexibility), `PROBLEM_SOLVING` (planning & problem solving), `VERBAL` (language & verbal). Labels: Attention, Working Memory, Processing Speed, Mental Flexibility, Planning & Problem Solving, Verbal.
 
-MIND games (Mind Kitchen) are always unlocked, never part of the daily picks, unscored, and not counted in the Bheja Score.
+MIND games (Mind Kitchen) and MOVE games (Brain Exercises) are always unlocked, never part of the daily picks, and not counted in the Bheja Score. MOVE games are all unscored: a finish stores score 0 and never changes the level.
 
 `GET /stats` → `{ bhejaScore, tier, streak, bestStreak, totalPlays, categories: [{ category, score, tier, plays }], skills: [{ skill, label, score, tier }] (always all 6), history: [{ date, score }] (last 30 days), games: [{ id, name, category, best, plays, level }], insights: [string] }`
 

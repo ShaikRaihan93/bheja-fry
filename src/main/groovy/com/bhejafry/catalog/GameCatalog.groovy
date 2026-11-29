@@ -46,6 +46,12 @@ class GameCatalog {
         u('box-breathing', 'Box Breathing', 'A few slow breaths to reset your bheja.'),
         u('grounding-54321', '5-4-3-2-1 Grounding', 'Come back to the present through your senses.'),
         u('focus-sprint', 'Focus Sprint', 'A gentle focus timer that is kind to wandering minds.'),
+        // Brain Exercises (hand-coordination drills done off-screen; guided, unscored, always free)
+        m('finger-taps', 'Finger Tap Switch', 'Tap each fingertip to your thumb, with your hands going opposite ways.'),
+        m('fist-point', 'Fist and Point', 'One hand makes a fist, the other points. Swap on the beat.'),
+        m('thumb-point', 'Thumb and Point', 'Thumbs up on one hand, point at it with the other. Swap.'),
+        m('index-pinky', 'Index and Pinky', 'Index finger up on one hand, pinky up on the other. Swap.'),
+        m('nose-ear', 'Nose and Ear', 'Hold your nose and the opposite ear, clap, then switch hands.'),
     ].asImmutable()
 
     private final Map<String, GameDef> byId = games.collectEntries { [it.id, it] }
@@ -60,5 +66,9 @@ class GameCatalog {
 
     private static GameDef u(String id, String name, String desc) {
         new GameDef(id: id, name: name, category: MIND, skills: [], description: desc, scoreScale: 1, unscored: true)
+    }
+
+    private static GameDef m(String id, String name, String desc) {
+        new GameDef(id: id, name: name, category: MOVE, skills: [], description: desc, scoreScale: 1, unscored: true)
     }
 }

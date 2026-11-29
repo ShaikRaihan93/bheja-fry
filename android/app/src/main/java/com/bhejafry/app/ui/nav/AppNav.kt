@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Icon
@@ -176,6 +177,7 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
     HOME("home", "Home", Icons.Rounded.Home),
     GAMES("games", "Games", Icons.Rounded.SportsEsports),
     STATS("stats", "Stats", Icons.Rounded.BarChart),
+    EXERCISES("exercises", "Exercises", Icons.Rounded.PanTool),
     PROFILE("profile", "Profile", Icons.Rounded.Person),
 }
 
@@ -195,7 +197,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
                         selected = route.startsWith(tab.route),
                         onClick = { tabs.goTo(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) },
+                        label = { Text(tab.label, maxLines = 1, softWrap = false) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
                             selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -216,6 +218,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
                     onSeeAll = { cat -> tabs.goTo(if (cat == null) "games" else "games?cat=$cat") },
                     onWeekly = onWeekly,
                     onPuzzle = onPuzzle,
+                    onExercises = { tabs.goTo(Tab.EXERCISES.route) },
                 )
             }
             composable(
@@ -225,6 +228,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
                 GamesScreen(initialCategory = entry.arguments?.getString("cat"), onPlay = onPlay, onPremium = onPremium)
             }
             composable(Tab.STATS.route) { StatsScreen(onWeekly = onWeekly) }
+            composable(Tab.EXERCISES.route) { com.bhejafry.app.ui.games.ExercisesScreen(onPlay = onPlay) }
             composable(Tab.PROFILE.route) { ProfileScreen(onPremium = onPremium, onEditGoals = onEditGoals) }
         }
       }

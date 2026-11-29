@@ -38,6 +38,8 @@
   --bf-executive-soft: #FEF3C7;
   --bf-mind: #65A30D;
   --bf-mind-soft: #ECFCCB;
+  --bf-move: #E8475E;
+  --bf-move-soft: #FFE4E8;
 
   /* set per game by the host to the game's category colour */
   --bf-accent: var(--bf-primary);
@@ -69,6 +71,7 @@
     --bf-language-soft: #3A1830;
     --bf-executive-soft: #3A2E0E;
     --bf-mind-soft: #22320F;
+    --bf-move-soft: #3A1620;
   }
 }
 :root[data-theme="dark"] {
@@ -90,6 +93,7 @@
   --bf-language-soft: #3A1830;
   --bf-executive-soft: #3A2E0E;
   --bf-mind-soft: #22320F;
+  --bf-move-soft: #3A1620;
 }
 
 [data-category="FOCUS"]    { --bf-accent: var(--bf-focus);    --bf-accent-soft: var(--bf-focus-soft); }
@@ -98,3 +102,4 @@
 [data-category="LANGUAGE"] { --bf-accent: var(--bf-language); --bf-accent-soft: var(--bf-language-soft); }
 [data-category="EXECUTIVE"] { --bf-accent: var(--bf-executive); --bf-accent-soft: var(--bf-executive-soft); }
 [data-category="MIND"]      { --bf-accent: var(--bf-mind);      --bf-accent-soft: var(--bf-mind-soft); }
+[data-category="MOVE"]      { --bf-accent: var(--bf-move);      --bf-accent-soft: var(--bf-move-soft); }

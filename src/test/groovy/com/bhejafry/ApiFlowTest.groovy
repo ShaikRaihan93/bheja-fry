@@ -93,13 +93,14 @@ class ApiFlowTest {
         Map daily = call('GET', '/api/daily', null, t)
         assert daily.games.size() == 3
         assert (daily.games*.category as Set).size() == 3
-        assert !('MIND' in daily.games*.category)
+        assert !('MIND' in daily.games*.category) && !('MOVE' in daily.games*.category)
         assert call('GET', '/api/daily', null, t).games*.id == daily.games*.id   // stable for the day
 
         List games = callList('/api/games', t)
         def locked = games.find { !it.unlocked }
         assert locked && locked.category != 'MIND'
-        assert games.findAll { it.category == 'MIND' }.every { it.unlocked }
+        assert games.findAll { it.category in ['MIND', 'MOVE'] }.every { it.unlocked }
+        assert games.count { it.category == 'MOVE' } == 5 && games.findAll { it.category == 'MOVE' }.every { it.unscored }
         assert call('POST', "/api/play/${locked.id}/start", null, t, 403).error == 'LOCKED'
 
         // play a pick: high accuracy levels up

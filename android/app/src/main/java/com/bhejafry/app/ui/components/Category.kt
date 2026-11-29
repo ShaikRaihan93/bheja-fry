@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Translate
@@ -18,7 +19,8 @@ enum class Category(val key: String, val label: String, val tagline: String, val
     MATH("MATH", "Math", "Hisaab-kitaab, fast", Icons.Rounded.Calculate),
     LANGUAGE("LANGUAGE", "Language", "Shabdon ka khel", Icons.Rounded.Translate),
     EXECUTIVE("EXECUTIVE", "Executive", "Plan, switch, solve", Icons.Rounded.Extension),
-    MIND("MIND", "Mind Kitchen", "Calm tools for a fried bheja", Icons.Rounded.Spa);
+    MIND("MIND", "Mind Kitchen", "Calm tools for a fried bheja", Icons.Rounded.Spa),
+    MOVE("MOVE", "Brain Exercises", "Hand drills, away from the screen", Icons.Rounded.PanTool);
 
     val color: Color
         @Composable get() = when (this) {
@@ -28,6 +30,7 @@ enum class Category(val key: String, val label: String, val tagline: String, val
             LANGUAGE -> Bheja.colors.language
             EXECUTIVE -> Bheja.colors.executive
             MIND -> Bheja.colors.mind
+            MOVE -> Bheja.colors.move
         }
 
     val soft: Color
@@ -38,6 +41,7 @@ enum class Category(val key: String, val label: String, val tagline: String, val
             LANGUAGE -> Bheja.colors.languageSoft
             EXECUTIVE -> Bheja.colors.executiveSoft
             MIND -> Bheja.colors.mindSoft
+            MOVE -> Bheja.colors.moveSoft
         }
 
     companion object {

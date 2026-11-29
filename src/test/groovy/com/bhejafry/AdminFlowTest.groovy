@@ -58,7 +58,7 @@ class AdminFlowTest {
         assert detail.summary.totalPlays == 1 && detail.recentPlays.size() == 1 && detail.progress[0].gameId == pick.id
 
         Map a = call('GET', '/api/admin/analytics?days=30', null, boss)
-        assert a.series.size() == 30 && a.games.size() == 30 && a.funnel[2].users >= 1 && a.playsByHour.size() == 24
+        assert a.series.size() == 30 && a.games.size() == 35 && a.funnel[2].users >= 1 && a.playsByHour.size() == 24
         assert call('GET', '/api/admin/users?sort=bogus;drop', null, boss).sort == 'created'   // sort is whitelisted
     }
 

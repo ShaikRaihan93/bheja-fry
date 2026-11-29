@@ -3,7 +3,7 @@ import { api, getToken } from './api.js';
 import { el, dropdown } from './game-kit.js';
 import { lineChart } from './charts.js';
 
-const CAT_LABEL = { FOCUS: 'Focus', MEMORY: 'Memory', MATH: 'Math', LANGUAGE: 'Language', EXECUTIVE: 'Executive', MIND: 'Mind Kitchen' };
+const CAT_LABEL = { FOCUS: 'Focus', MEMORY: 'Memory', MATH: 'Math', LANGUAGE: 'Language', EXECUTIVE: 'Executive', MIND: 'Mind Kitchen', MOVE: 'Brain Exercises' };
 const METHOD = { password: '✉️ Email', google: 'G Google', phone: '📱 Phone' };
 const fmt = (n) => (n == null ? '–' : Number(n).toLocaleString('en-IN'));
 
@@ -126,7 +126,7 @@ async function usersTab(box) {
       el('h4', {}, 'Games'),
       d.progress.length ? el('table', { class: 'adm-table compact' },
         el('thead', {}, el('tr', {}, ['Game', 'Level', 'Best', 'Plays'].map((h) => el('th', {}, h)))),
-        el('tbody', {}, d.progress.map((p) => el('tr', {}, el('td', {}, p.name), el('td', { class: 'num' }, p.category === 'MIND' ? '–' : p.level), el('td', { class: 'num' }, fmt(p.best)), el('td', { class: 'num' }, p.plays)))))
+        el('tbody', {}, d.progress.map((p) => el('tr', {}, el('td', {}, p.name), el('td', { class: 'num' }, p.category === 'MIND' || p.category === 'MOVE' ? '–' : p.level), el('td', { class: 'num' }, fmt(p.best)), el('td', { class: 'num' }, p.plays)))))
         : el('p', { class: 'muted' }, 'No games yet.'),
       el('h4', {}, 'Recent plays'),
       d.recentPlays.length ? el('table', { class: 'adm-table compact' },

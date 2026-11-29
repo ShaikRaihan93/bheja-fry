@@ -29,7 +29,7 @@ const stage = $('stage');
 const hudTitle = $('hudTitle'), hudScore = $('hudScore'), hudInfo = $('hudInfo');
 const timerbar = $('timerbar'), timerfill = $('timerfill');
 
-const CATEGORY_LABEL = { FOCUS: 'Focus', MEMORY: 'Memory', MATH: 'Math', LANGUAGE: 'Language', EXECUTIVE: 'Executive', MIND: 'Mind Kitchen' };
+const CATEGORY_LABEL = { FOCUS: 'Focus', MEMORY: 'Memory', MATH: 'Math', LANGUAGE: 'Language', EXECUTIVE: 'Executive', MIND: 'Mind Kitchen', MOVE: 'Brain Exercises' };
 
 async function api(path, body) {
   const res = await fetch('/api' + path, {
@@ -142,7 +142,9 @@ async function boot() {
   document.body.dataset.category = game.category;
   document.title = `${game.name} · Bheja Fry`;
   hudTitle.textContent = game.name;
-  intro();
+  hudScore.parentElement.hidden = !!mod.unscored;   // calm tools never show a score
+  if (game.category === 'MOVE') start();   // Brain Exercises have their own setup screen
+  else intro();
 }
 
 function fatal(msg) {
@@ -311,7 +313,7 @@ function puzzleBox(p) {
 function calmResults(result, out) {
   showScreen(
     el('span', { class: 'chip' }, game.name),
-    el('div', { style: { fontSize: '64px', margin: '8px 0' } }, '🌿'),
+    el('div', { style: { fontSize: '64px', margin: '8px 0' } }, game.category === 'MOVE' ? '🙌' : '🌿'),
     el('h1', {}, result.title || 'Nicely done'),
     el('p', { style: { maxWidth: '420px' } }, result.summary || 'Small steps count. Come back whenever you need a moment.'),
     out.error ? el('p', { style: { color: 'var(--bf-danger)' } }, out.error) : null,

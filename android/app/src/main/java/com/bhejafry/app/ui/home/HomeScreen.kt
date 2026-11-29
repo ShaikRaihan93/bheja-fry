@@ -64,7 +64,7 @@ import com.bhejafry.app.ui.theme.Aubergine
 import java.util.Calendar
 
 @Composable
-fun HomeScreen(onPlay: (String) -> Unit, onPremium: () -> Unit, onSeeAll: (String?) -> Unit, onWeekly: () -> Unit = {}, onPuzzle: () -> Unit = {}) {
+fun HomeScreen(onPlay: (String) -> Unit, onPremium: () -> Unit, onSeeAll: (String?) -> Unit, onWeekly: () -> Unit = {}, onPuzzle: () -> Unit = {}, onExercises: () -> Unit = {}) {
     val vm = appViewModel { HomeViewModel(it.cache, it.session, it.sync, it.repository) }
     val s by vm.state.collectAsStateWithLifecycle()
     OnResume { vm.load() }
@@ -121,6 +121,11 @@ fun HomeScreen(onPlay: (String) -> Unit, onPremium: () -> Unit, onSeeAll: (Strin
                         "Minutes trained, skill changes and your best game, as a card you can share.",
                         Bheja.colors.languageSoft, "See my week", onWeekly)
                 }
+            }
+            item {
+                NoticeCard("🙌", "Brain Exercises",
+                    "Give your eyes a break: 30-second hand drills, done away from the screen. No scores, just practice.",
+                    Bheja.colors.moveSoft, "Try one", onExercises)
             }
             item { ScoreHero(score = s.user.bhejaScore, tier = s.tier, premium = s.user.premium, bestStreak = s.user.bestStreak) }
             s.syncNotice?.let { n ->

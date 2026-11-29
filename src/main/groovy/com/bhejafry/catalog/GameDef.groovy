@@ -14,7 +14,7 @@ class GameDef {
     /** Mind Kitchen tools with no score: never levelled, never in the Bheja Score. */
     boolean unscored
 
-    /** Free for everyone, every day (Mind Kitchen). */
-    boolean isAlwaysFree() { category == Category.MIND }
-    boolean countsForScore() { !unscored && category != Category.MIND }
+    /** Free for everyone, every day (Mind Kitchen and Brain Exercises). */
+    boolean isAlwaysFree() { category in Category.calm() }
+    boolean countsForScore() { !unscored && !(category in Category.calm()) }
 }

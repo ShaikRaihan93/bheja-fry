@@ -15,6 +15,7 @@ const CATS = {
   LANGUAGE: { label: 'Language', ico: '📖', blurb: 'English vocabulary and grammar' },
   EXECUTIVE: { label: 'Executive', ico: '🧩', blurb: 'Planning, switching and working memory' },
   MIND: { label: 'Mind Kitchen', ico: '🌿', blurb: 'Calm, CBT-style wellbeing tools' },
+  MOVE: { label: 'Brain Exercises', ico: '🙌', blurb: 'Hand-coordination drills, done away from the screen' },
 };
 const GLYPH = {
   'stroop-rush': '🎨', 'schulte-table': '🔢', 'signal-hunt': '📡', 'dot-flash': '✨',
@@ -23,6 +24,7 @@ const GLYPH = {
   'proverb-puzzle': '📜', 'fill-the-blank': '✏️', 'word-forge': '🔨', 'mini-crossword': '🧩', hangman: '🥟', 'synonym-snap': '🫰',
   'dual-n-back': '🔁', 'tower-tadka': '🥞', 'rule-flip': '🔀', 'trail-switch': '🧵', 'symbol-swap': '🔣',
   'thinking-traps': '🪤', 'thought-record': '📝', 'box-breathing': '🫁', 'grounding-54321': '🖐️', 'focus-sprint': '🍵',
+  'finger-taps': '👌', 'fist-point': '✊', 'thumb-point': '👍', 'index-pinky': '🤙', 'nose-ear': '👃',
 };
 function brandLogo(href, cls = '') {
   return el('a', { class: 'brand ' + cls, href, 'aria-label': 'Bheja Fry home' },
@@ -48,6 +50,7 @@ function icon(name) {
     games: 'M7 6h10a4 4 0 0 1 4 4v4a4 4 0 0 1-7 2.6h-4A4 4 0 0 1 3 14v-4a4 4 0 0 1 4-4zm1 4v4m-2-2h4m5-1h.01m2 2h.01',
     stats: 'M4 20V10m6 10V4m6 16v-7m6 7H2',
     mind: 'M12 21c-4-3-8-6-8-11a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 5-4 8-8 11z',
+    moves: 'M8 13V5.5a1.5 1.5 0 0 1 3 0V12m0-1.5v-6a1.5 1.5 0 0 1 3 0V12m0-5.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6 6 0 0 1-5-2.7L3.6 14.6a1.5 1.5 0 0 1 2.5-1.6L8 15',
     user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0',
   };
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -70,9 +73,9 @@ applyTheme();
 
 // ---------- shell ----------
 function shell(active, content) {
-  const links = [['home', '#/home', 'Home'], ['games', '#/games', 'Games'], ['stats', '#/stats', 'Stats'], ['mind', '#/mind', 'Mind Kitchen'], ['user', '#/profile', 'Profile']];
+  const links = [['home', '#/home', 'Home'], ['games', '#/games', 'Games'], ['stats', '#/stats', 'Stats'], ['mind', '#/mind', 'Mind Kitchen'], ['moves', '#/exercises', 'Brain Exercises'], ['user', '#/profile', 'Profile']];
   const u = state.user;
-  const navLinks = links.slice(0, 4).concat(u.admin ? [['admin', '#/admin', 'Admin']] : []);
+  const navLinks = links.slice(0, 5).concat(u.admin ? [['admin', '#/admin', 'Admin']] : []);
   return el('div', { class: 'shell' },
     el('header', { class: 'topbar' }, el('div', { class: 'topbar-in' },
       brandLogo('#/home'),
@@ -83,7 +86,7 @@ function shell(active, content) {
         el('a', { class: 'avatar', href: '#/profile', title: 'Profile' }, (u.name || '?').charAt(0).toUpperCase())),
     )),
     el('main', { class: 'page' }, content),
-    el('nav', { class: 'tabbar', 'data-bf-bottom-bar': true }, links.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, icon(k), label === 'Mind Kitchen' ? 'Mind' : label))),
+    el('nav', { class: 'tabbar', 'data-bf-bottom-bar': true }, links.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, icon(k), { 'Mind Kitchen': 'Mind', 'Brain Exercises': 'Exercises' }[label] || label))),
   );
 }
 
@@ -452,6 +455,7 @@ async function viewHome() {
     puzzleBanner(puzzle),
     reviewBanner(review, games),
     weeklyBanner(),
+    exercisesBanner(),
     el('section', { class: 'section' },
       el('div', { class: 'section-head' },
         el('div', { class: 'thali-head' },
@@ -507,6 +511,15 @@ function puzzleBanner(p) {
       el('span', {}, r ? `You’re ranked ${r.rank} of ${r.players} today. Everyone gets the same puzzle.`
         : `Same puzzle for everyone today${p.players ? `, ${p.players} played so far` : ''}. Free for all.`)),
     el('a', { class: 'btn', href: r ? '#/puzzle' : playUrl(p.game.id, true) }, r ? 'Leaderboard' : 'Play puzzle')));
+}
+
+function exercisesBanner() {
+  return el('section', { class: 'section' }, el('div', { class: 'banner exercises' },
+    el('span', { class: 'crown' }, '🙌'),
+    el('div', {},
+      el('b', {}, 'Brain Exercises'),
+      el('span', {}, 'Give your eyes a break: 30-second hand drills, done away from the screen. No scores, just practice.')),
+    el('a', { class: 'btn', href: '#/exercises' }, 'Try one')));
 }
 
 const REVIEW_LABEL = { 'proverb-puzzle': ['proverb', 'proverbs'], 'fill-the-blank': ['sentence', 'sentences'], 'synonym-snap': ['word', 'words'] };
@@ -566,7 +579,7 @@ async function viewWeekly() {
 
 async function viewGames() {
   app.replaceChildren(shell('games', loading()));
-  const games = await api('/games');
+  const games = (await api('/games')).filter((g) => g.category !== 'MOVE');   // Brain Exercises have their own tab
   let filter = parseHash().query.get('c') || 'ALL';
   const grid = el('div', { class: 'games-grid' });
   const chipRow = el('div', { class: 'chips' });
@@ -610,7 +623,7 @@ async function viewStats() {
       el('h3', { style: { marginBottom: '8px' } }, 'Games'),
       el('table', { class: 'list' },
         el('thead', {}, el('tr', {}, el('th', {}, 'Game'), el('th', {}, 'Level'), el('th', {}, 'Best'), el('th', {}, 'Plays'))),
-        el('tbody', {}, s.games.map((g) => el('tr', {}, el('td', {}, `${GLYPH[g.id] || ''} ${g.name}`), el('td', {}, g.category === 'MIND' ? '–' : g.level), el('td', {}, g.best?.toLocaleString() ?? '–'), el('td', {}, g.plays)))))) : null,
+        el('tbody', {}, s.games.map((g) => el('tr', {}, el('td', {}, `${GLYPH[g.id] || ''} ${g.name}`), el('td', {}, g.unscored ? '–' : g.level), el('td', {}, g.best?.toLocaleString() ?? '–'), el('td', {}, g.plays)))))) : null,
   );
   app.replaceChildren(shell('stats', content));
 }
@@ -622,6 +635,16 @@ async function viewMind() {
     el('div', { class: 'section-head' }, el('div', {}, el('h1', {}, 'Mind Kitchen 🌿'), el('p', { class: 'muted' }, 'Small, calm tools inspired by CBT. Free for everyone, always.'))),
     el('div', { class: 'games-grid' }, games.map((g) => gameCard(g))),
     el('div', { class: 'mind-note' }, WELLBEING))));
+}
+
+async function viewExercises() {
+  app.replaceChildren(shell('moves', loading()));
+  const games = (await api('/games')).filter((g) => g.category === 'MOVE');
+  app.replaceChildren(shell('moves', el('div', { dataset: { category: 'MOVE' } },
+    el('div', { class: 'section-head' }, el('div', {}, el('h1', {}, 'Brain Exercises 🙌'),
+      el('p', { class: 'muted' }, 'Quick hand-coordination drills to do away from the screen. No scores, no levels, just practice. Free for everyone.'))),
+    el('div', { class: 'games-grid' }, games.map((g) => gameCard(g))),
+    el('div', { class: 'mind-note' }, 'Each exercise takes 30 seconds. Follow the beat, and don’t worry if your hands get mixed up; that’s what makes it a workout. Stop if anything hurts.'))));
 }
 
 async function viewPremium() {
@@ -781,7 +804,7 @@ window.addEventListener('bf:logout', (e) => { state.user = null; go('#/login'); 
 
 // ---------- router ----------
 const PUBLIC = { '/': viewLanding, '/login': () => authView('login'), '/register': () => authView('register') };
-const PRIVATE = { '/home': viewHome, '/games': viewGames, '/stats': viewStats, '/mind': viewMind, '/premium': viewPremium, '/profile': viewProfile, '/welcome': viewWelcome, '/admin': viewAdmin, '/weekly': viewWeekly, '/puzzle': viewPuzzle };
+const PRIVATE = { '/home': viewHome, '/games': viewGames, '/stats': viewStats, '/mind': viewMind, '/exercises': viewExercises, '/premium': viewPremium, '/profile': viewProfile, '/welcome': viewWelcome, '/admin': viewAdmin, '/weekly': viewWeekly, '/puzzle': viewPuzzle };
 
 async function route() {
   const { path } = parseHash();

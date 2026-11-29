@@ -64,7 +64,7 @@ main.page { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 24
   .greet-stat { flex: 1; min-width: 0; padding: 10px; }
   .greet-stat b { font-size: 19px; }
   .section-head { flex-wrap: wrap; }
-  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  .tabbar { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
     background: var(--bf-surface); border-top: 1px solid var(--bf-border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
   .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; font-size: 11px; font-weight: 600;
     color: var(--bf-text-muted); padding: 4px 0; }
@@ -475,8 +475,9 @@ main.page:has(.adm-body) { max-width: 1280px; }
 .adm-confirm[hidden], .rem-warn[hidden] { display: none; }
 
 /* ---------- daily puzzle + review ---------- */
-.banner.puzzle, .banner.review { color: var(--bf-text); }
-.banner.puzzle span:not(.crown), .banner.review span:not(.crown) { color: var(--bf-text-muted); }
+.banner.puzzle, .banner.review, .banner.exercises { color: var(--bf-text); }
+.banner.puzzle span:not(.crown), .banner.review span:not(.crown), .banner.exercises span:not(.crown) { color: var(--bf-text-muted); }
+.banner.exercises { background: color-mix(in srgb, var(--bf-move) 12%, var(--bf-surface)); border: 2px solid color-mix(in srgb, var(--bf-move) 32%, transparent); }
 .banner.puzzle { background: color-mix(in srgb, var(--bf-math) 14%, var(--bf-surface)); border: 2px solid color-mix(in srgb, var(--bf-math) 35%, transparent); }
 .banner.review { background: color-mix(in srgb, var(--bf-focus) 12%, var(--bf-surface)); border: 2px solid color-mix(in srgb, var(--bf-focus) 32%, transparent); }
 .pz-me { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -488,3 +489,4 @@ main.page:has(.adm-body) { max-width: 1280px; }
 .pz-pos { width: 28px; font-weight: 800; color: var(--bf-text-muted); font-variant-numeric: tabular-nums; }
 .pz-name { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pz-score { font-weight: 800; font-variant-numeric: tabular-nums; }
+[data-category="MOVE"] .mind-note { background: var(--bf-move-soft); }

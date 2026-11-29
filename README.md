@@ -2,7 +2,7 @@
 
 ![Bheja Fry: Thoda bheja lagao.](docs/brand/banner.png)
 
-*Fry your bheja, the healthy way.* Short daily brain games for focus, memory, math, English and executive skills, plus **Mind Kitchen**, a set of calm CBT-style wellbeing tools. Web app + Android app.
+*Fry your bheja, the healthy way.* Short daily brain games for focus, memory, math, English and executive skills, plus **Mind Kitchen**, a set of calm CBT-style wellbeing tools, and **Brain Exercises**, 30-second hand-coordination drills done away from the screen. Web app + Android app.
 
 > Bheja Fry is for practice and wellbeing, not a medical treatment. Brain-training research mostly shows gains on the trained tasks, so don't market it as treating ADHD or any condition.
 
@@ -12,10 +12,12 @@
 |---|---|---|
 | Daily games | 3 picks a day ("today's thali"), each from a different category, weighted to your goals | All 30 games, unlimited |
 | Mind Kitchen (thought record, breathing, grounding, focus sprint, thinking traps) | ✅ always | ✅ |
+| Brain Exercises (finger taps, fist and point, thumb and point, index and pinky, nose and ear) | ✅ always | ✅ |
 | Bheja Map (6-skill radar), tiers, coach insights | ✅ | ✅ |
 | Android offline play (after one login) | ✅ | ✅ |
 
 - **30 games in 6 categories:** Focus · Memory · Math · Language · Executive · Mind Kitchen
+- **Brain Exercises tab:** 5 guided hand-coordination drills (30 seconds, follow the beat). Not a competition: no score, no levels, not in the daily picks or the Bheja Score.
 - **6 skills (radar):** Attention · Working Memory · Processing Speed · Mental Flexibility · Planning & Problem Solving · Verbal
 - **Adaptive difficulty:** each game has a level from 1 to 10. Accuracy of 85% or more moves you up a level; below 60% moves you down.
 - **ADHD-friendly Focus mode:** picks weighted toward attention, working memory and executive games, with short sprints and instant feedback.

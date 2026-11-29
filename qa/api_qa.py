@@ -140,20 +140,24 @@ cats = [g["category"] for g in daily["games"]]
 check("3 daily games", s == 200 and len(ids) == 3 and daily["total"] == 3, str(daily)[:200])
 check("daily games are from 3 different categories", len(set(cats)) == 3, str(cats))
 check("daily games never include Mind Kitchen", "MIND" not in cats)
+check("daily games never include Brain Exercises", "MOVE" not in cats)
 check("daily games are unlocked + todayPick", all(g["unlocked"] and g["todayPick"] for g in daily["games"]))
 check("daily picks are stable", [g["id"] for g in req("GET", "/api/daily", token=tA)[1]["games"]] == ids)
 
 s, games = req("GET", "/api/games", token=tA)
-check("30 games in the catalogue", s == 200 and len(games) == 30, str(len(games)))
+check("35 entries in the catalogue (30 games + 5 Brain Exercises)", s == 200 and len(games) == 35, str(len(games)))
 byid = {g["id"]: g for g in games}
-check("game ids unique", len(byid) == 30)
+check("game ids unique", len(byid) == 35)
 check("every game has name, category, description, skills list",
       all(g["name"] and g["category"] and g["description"] and isinstance(g["skills"], list) for g in games))
 mind = [g for g in games if g["category"] == "MIND"]
 check("5 Mind Kitchen tools, all unlocked for free users", len(mind) == 5 and all(g["unlocked"] for g in mind))
+moves = [g for g in games if g["category"] == "MOVE"]
+check("5 Brain Exercises, all unlocked and unscored for free users", len(moves) == 5 and all(g["unlocked"] and g["unscored"] for g in moves))
 locked = [g for g in games if not g["unlocked"]]
 check("free user: exactly 30 - 3 - 5 = 22 locked games", len(locked) == 22, str(len(locked)))
-check("unscored tools flagged", {g["id"] for g in games if g["unscored"]} == {"thought-record", "box-breathing", "grounding-54321", "focus-sprint"})
+check("unscored tools flagged", {g["id"] for g in games if g["unscored"]} == {"thought-record", "box-breathing", "grounding-54321", "focus-sprint",
+      "finger-taps", "fist-point", "thumb-point", "index-pinky", "nose-ear"})
 
 tADHD, _ = register("adhd")
 req("POST", "/api/me/goals", {"goals": ["LANGUAGE"], "adhdMode": True}, tADHD)
@@ -213,6 +217,10 @@ s, sess = start(tA, "box-breathing")
 check("free user can start Mind Kitchen tools", s == 200 and sess["game"]["unscored"] is True)
 s, r = finish(tA, sess["sessionId"], 777, 1)
 check("unscored tool: score stored as 0, no level change, not a best", r["score"] == 0 and r["levelAfter"] == r["levelBefore"] and r["isBest"] is False, str(r))
+s, sess = start(tA, "finger-taps")
+check("free user can start a Brain Exercise", s == 200 and sess["game"]["unscored"] is True and sess["game"]["category"] == "MOVE")
+s, r = finish(tA, sess["sessionId"], 500, 1)
+check("Brain Exercise: no score, no level change, not a best", r["score"] == 0 and r["levelAfter"] == r["levelBefore"] and r["isBest"] is False, str(r))
 s, sess = start(tA, "thinking-traps")
 s, r = finish(tA, sess["sessionId"], 1200, 0.9)
 check("scored Mind tool (thinking-traps) levels up", r["levelAfter"] == 2, str(r))
@@ -233,7 +241,7 @@ check("stats: 5 scored categories", {c["category"] for c in st["categories"]} ==
 check("stats: 30-day history ending today", len(st["history"]) == 30 and st["history"][-1]["date"] == daily["date"])
 check("stats: scores within 0..1000", all(0 <= x["score"] <= 1000 for x in st["skills"] + st["categories"] + st["history"]) and 0 <= st["bhejaScore"] <= 1000)
 check("stats: tier valid", st["tier"] in TIERS)
-check("stats: streak 1, total plays counted", st["streak"] == 1 and st["bestStreak"] == 1 and st["totalPlays"] == 7, f"{st['streak']} {st['totalPlays']}")
+check("stats: streak 1, total plays counted", st["streak"] == 1 and st["bestStreak"] == 1 and st["totalPlays"] == 8, f"{st['streak']} {st['totalPlays']}")
 check("stats: 1-3 insights", 1 <= len(st["insights"]) <= 3, str(st["insights"]))
 check("stats: Mind Kitchen not in Bheja Score categories", "MIND" not in {c["category"] for c in st["categories"]})
 check("stats: per-game list", {g["id"] for g in st["games"]} >= {g0, g1, g2, "box-breathing"})

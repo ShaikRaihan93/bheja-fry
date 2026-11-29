@@ -29,8 +29,8 @@ android {
         applicationId = "com.bhejafry.app"
         minSdk = 24
         targetSdk = 33
-        versionCode = 9
-        versionName = "1.2.0"
+        versionCode = 10
+        versionName = "1.3.0"
         vectorDrawables { useSupportLibrary = true }
         // Crash/error tracking: empty = off. Pass -PbhejaSentryDsn=... or set SENTRY_DSN_ANDROID (CI secret).
         val sentryDsn = (project.findProperty("bhejaSentryDsn") as String?) ?: System.getenv("SENTRY_DSN_ANDROID") ?: ""

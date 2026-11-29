@@ -69,7 +69,7 @@ class GamesViewModel(cache: CacheStore, private val sync: SyncManager, initialFi
     private val filter = MutableStateFlow(initialFilter)
 
     val state: StateFlow<GamesUiState> = combine(cache.state, filter, sync.syncing, sync.lastError) { d, f, syncing, err ->
-        val games = OfflineRules.gamesView(d)
+        val games = OfflineRules.gamesView(d).filter { it.category != "MOVE" }   // Brain Exercises have their own tab
         GamesUiState(
             loading = games.isEmpty() && syncing,
             error = if (games.isEmpty() && !syncing) (err ?: "Connect to the internet once to load your games.") else null,
@@ -80,6 +80,20 @@ class GamesViewModel(cache: CacheStore, private val sync: SyncManager, initialFi
     }.stateIn(viewModelScope, SharingStarted.Eagerly, GamesUiState(filter = initialFilter))
 
     fun setFilter(f: String?) { filter.value = f }
+
+    fun load() { viewModelScope.launch { sync.sync() } }
+}
+
+/** Brain Exercises only (their own tab); always unlocked. */
+class ExercisesViewModel(cache: CacheStore, private val sync: SyncManager) : ViewModel() {
+    val state: StateFlow<GamesUiState> = combine(cache.state, sync.syncing, sync.lastError) { d, syncing, err ->
+        val games = OfflineRules.gamesView(d).filter { it.category == "MOVE" }
+        GamesUiState(
+            loading = games.isEmpty() && syncing,
+            error = if (games.isEmpty() && !syncing) (err ?: "Connect to the internet once to load the exercises.") else null,
+            games = games,
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, GamesUiState())
 
     fun load() { viewModelScope.launch { sync.sync() } }
 }
@@ -103,7 +117,7 @@ fun GamesScreen(initialCategory: String?, onPlay: (String) -> Unit, onPremium: (
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { Chip("All", s.filter == null, Saffron) { vm.setFilter(null) } }
-            items(Category.values().toList()) { cat ->
+            items(Category.values().filter { it != Category.MOVE }) { cat ->
                 Chip(cat.label, s.filter == cat.key, cat.color) { vm.setFilter(if (s.filter == cat.key) null else cat.key) }
             }
         }
@@ -111,7 +125,7 @@ fun GamesScreen(initialCategory: String?, onPlay: (String) -> Unit, onPremium: (
             s.loading && s.games.isEmpty() -> LoadingState()
             s.error != null -> ErrorState(s.error.orEmpty(), onRetry = { vm.load() })
             else -> {
-                val groups = Category.values()
+                val groups = Category.values().filter { it != Category.MOVE }
                     .filter { s.filter == null || it.key == s.filter }
                     .map { it to s.games.filter { g -> Category.of(g.category) == it } }
                     .filter { it.second.isNotEmpty() }

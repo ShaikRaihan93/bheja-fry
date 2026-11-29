@@ -26,7 +26,7 @@ object OfflineRules {
     }
 
     fun isUnlocked(game: Game, d: CacheData, today: String = Dates.today()): Boolean =
-        game.category == "MIND" || isPremiumActive(d.user) || game.id in d.picks[today].orEmpty()
+        game.category == "MIND" || game.category == "MOVE" || isPremiumActive(d.user) || game.id in d.picks[today].orEmpty()
 
     /** Catalogue with lock / today / played state computed locally for "today". */
     fun gamesView(d: CacheData, today: String = Dates.today()): List<Game> {

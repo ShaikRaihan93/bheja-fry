@@ -2,7 +2,7 @@
 import { api } from './api.js';
 import { el, dropdown } from './game-kit.js';
 
-const CAT = { FOCUS: 'Focus', MEMORY: 'Memory', MATH: 'Math', LANGUAGE: 'Language', EXECUTIVE: 'Executive', MIND: 'Mind Kitchen' };
+const CAT = { FOCUS: 'Focus', MEMORY: 'Memory', MATH: 'Math', LANGUAGE: 'Language', EXECUTIVE: 'Executive', MIND: 'Mind Kitchen', MOVE: 'Brain Exercises' };
 const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 function range(w) {
