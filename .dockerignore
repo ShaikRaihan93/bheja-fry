@@ -1,0 +1,17 @@
+.git
+.gradle
+.env
+.env.*
+!.env.example
+.aws
+.agents
+.codex
+.claude
+build
+android
+household-loan-planner
+output
+backups
+qa
+.DS_Store
+*.keystore

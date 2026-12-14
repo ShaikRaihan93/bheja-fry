@@ -27,3 +27,7 @@ cd android
 ```
 
 The static preview supports the entire guest arcade; account screens still need the Spring Boot backend. Android account features retain the configured backend URL. The debug APK is for development and is not a signed Play Store release.
+
+## Docker deployment
+
+From the project root, run `docker compose --profile app up -d --build app`. This rebuilds the app and retains the existing MariaDB volume. The arcade is served at `http://localhost:9087/arcade.html`; health is available at `http://localhost:9087/actuator/health`. Configuration comes from the existing `.env`. The Docker context excludes local secrets, Git metadata, APKs and unrelated projects through `.dockerignore`.
