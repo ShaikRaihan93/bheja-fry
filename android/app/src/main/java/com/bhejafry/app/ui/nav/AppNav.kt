@@ -49,6 +49,7 @@ import com.bhejafry.app.ui.stats.StatsScreen
 import com.bhejafry.app.ui.stats.WeeklyScreen
 
 object Routes {
+    const val ARCADE = "arcade"
     const val SPLASH = "splash"
     const val ONBOARDING = "onboarding"
     const val AUTH = "auth"
@@ -63,7 +64,7 @@ object Routes {
     fun goals(edit: Boolean) = "goals?edit=$edit"
     fun play(gameId: String, puzzle: Boolean = false) = "play/$gameId?puzzle=$puzzle"
 
-    val signedOutRoutes = setOf(SPLASH, ONBOARDING, AUTH, PHONE)
+    val signedOutRoutes = setOf(ARCADE, SPLASH, ONBOARDING, AUTH, PHONE)
 }
 
 @Composable
@@ -95,7 +96,13 @@ fun BhejaRoot() {
         c.pendingOpen.value = null
     }
 
-    NavHost(navController = nav, startDestination = Routes.SPLASH) {
+    NavHost(navController = nav, startDestination = Routes.ARCADE) {
+        composable(Routes.ARCADE) {
+            com.bhejafry.app.ui.play.ArcadeScreen(onAccount = {
+                val dest = if (c.session.state.value is AuthState.LoggedIn) Routes.MAIN else Routes.AUTH
+                nav.navigate(dest) { launchSingleTop = true }
+            })
+        }
         composable(Routes.SPLASH) {
             SplashScreen(onDone = { dest ->
                 nav.navigate(dest) { popUpTo(Routes.SPLASH) { inclusive = true } }
@@ -174,6 +181,7 @@ fun BhejaRoot() {
 }
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
+    ARCADE("arcade", "Arcade", Icons.Rounded.SportsEsports),
     HOME("home", "Home", Icons.Rounded.Home),
     GAMES("games", "Games", Icons.Rounded.SportsEsports),
     STATS("stats", "Stats", Icons.Rounded.BarChart),
@@ -211,6 +219,9 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
       Column(Modifier.padding(padding)) {
         AnimatedVisibility(visible = offline) { OfflineBanner() }
         NavHost(tabs, startDestination = Tab.HOME.route, modifier = Modifier.weight(1f)) {
+            composable(Tab.ARCADE.route) {
+                com.bhejafry.app.ui.play.ArcadeScreen(onAccount = { tabs.goTo(Tab.PROFILE.route) })
+            }
             composable(Tab.HOME.route) {
                 HomeScreen(
                     onPlay = onPlay,

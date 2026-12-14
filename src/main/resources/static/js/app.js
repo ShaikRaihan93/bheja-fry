@@ -79,6 +79,7 @@ function shell(active, content) {
   return el('div', { class: 'shell' },
     el('header', { class: 'topbar' }, el('div', { class: 'topbar-in' },
       brandLogo('#/home'),
+      el('a', { class: 'btn ghost small hide-sm', href: '/arcade.html' }, 'Arcade'),
       el('nav', { class: 'nav' }, navLinks.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, label))),
       el('div', { class: 'top-right' },
         el('span', { class: 'pill', title: 'Day streak' }, '🔥 ', String(u.streak)),
@@ -115,49 +116,7 @@ function gameCard(g, { big = false } = {}) {
 
 // ---------- views ----------
 async function viewLanding() {
-  const cfg = await api('/billing/config').catch(() => null);
-  const plans = cfg?.plans || [];
-  app.replaceChildren(el('div', {},
-    el('nav', { class: 'landing-nav' },
-      brandLogo('#/'),
-      el('div', { style: { marginLeft: 'auto', display: 'flex', gap: '8px' } },
-        el('a', { class: 'btn ghost small', href: '#/login' }, 'Log in'),
-        el('a', { class: 'btn small', href: '#/register' }, 'Start free'))),
-    el('section', { class: 'landing-hero' },
-      el('div', {},
-        el('p', { class: 'tagline' }, 'Thoda bheja lagao.'),
-        el('h1', {}, 'Fry your bheja, ', el('em', {}, 'the healthy way.')),
-        el('p', { class: 'lead' }, '5-minute daily brain games for focus, memory, math and English. Plus a calm Mind Kitchen for the days your bheja is already fried.'),
-        el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } },
-          el('a', { class: 'btn', href: '#/register' }, 'Start training free'),
-          el('a', { class: 'btn ghost', href: '#/login' }, 'I have an account')),
-        el('p', { class: 'muted', style: { fontSize: '14px', marginTop: '14px' } }, '3 free games every day · 30 games · no card needed')),
-      el('div', { class: 'hero-art', 'aria-hidden': 'true' },
-        el('div', { class: 'tile t1' }, '🎯'), el('div', { class: 'tile t2' }, '🧠'), el('div', { class: 'tile t3' }, el('img', { class: 'hero-mascot', src: '/brand/symbol@2x.png', alt: '' })),
-        el('div', { class: 'tile t4' }, '➗'), el('div', { class: 'tile t5' }, '📖'))),
-    el('section', { class: 'landing-section' },
-      el('div', { class: 'feature-grid' },
-        [['FOCUS', 'Today’s thali', 'Three fresh games every day, picked for your goals. Five minutes, done.'],
-         ['MEMORY', 'Adapts to you', 'Every game levels up or down with you, so it’s never boring and never brutal.'],
-         ['MATH', 'Your Bheja Map', 'Watch six brain skills grow on your personal skill radar.'],
-         ['MIND', 'Mind Kitchen', 'Thought records, breathing and focus sprints. Free for everyone, always.']].map(([c, t, d]) =>
-          el('div', { class: 'feature', dataset: { category: c } }, el('div', { class: 'ico' }, CATS[c].ico), el('h3', {}, t), el('p', {}, d))))),
-    el('section', { class: 'landing-section' },
-      el('h2', {}, 'Train six skills'),
-      el('p', { class: 'muted' }, 'Games built on classic cognitive tasks, made fun.'),
-      el('div', { class: 'skill-cloud', style: { marginTop: '14px' } },
-        ['🎯 Attention', '🧠 Working Memory', '⚡ Processing Speed', '🔀 Mental Flexibility', '🧩 Planning & Problem Solving', '📖 Verbal'].map((s) => el('span', {}, s))),
-      el('p', { class: 'muted', style: { marginTop: '16px', fontSize: '14px' } }, 'Prefer short bursts? Switch on ADHD-friendly Focus mode for quick sprints and instant feedback.')),
-    el('section', { class: 'landing-section' },
-      el('h2', {}, 'Go Premium: the full buffet'),
-      el('p', { class: 'muted' }, 'Every game unlocked, every day.'),
-      el('div', { class: 'plans', style: { marginTop: '16px' } }, plans.map((p) => el('div', { class: 'plan' + (p.id === 'yearly' ? ' featured' : '') },
-        p.id === 'yearly' ? el('span', { class: 'ribbon' }, 'Best value') : null,
-        el('h3', {}, p.label), el('div', { class: 'price' }, p.price, el('small', {}, ` / ${p.interval}`)),
-        el('ul', {}, el('li', {}, 'All 30 games, unlimited'), el('li', {}, 'Full Bheja Map & insights'), el('li', {}, 'Cancel anytime')),
-        el('a', { class: 'btn block' + (p.id === 'yearly' ? ' gold' : ''), href: '#/register' }, 'Start free'))))),
-    el('footer', { class: 'foot' }, el('p', {}, WELLBEING), el('p', {}, '© Bheja Fry')),
-  ));
+  location.replace('/arcade.html');
 }
 
 // ---------- sign in: email, Google, phone OTP ----------
