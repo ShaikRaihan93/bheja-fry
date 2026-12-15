@@ -4,6 +4,7 @@ import { el, dropdown } from './game-kit.js';
 import { ring, radar, lineChart } from './charts.js';
 import { CARDS } from './wellbeing-cards.js';
 import { startMonitoring } from './monitoring.js';
+import { specimen } from './specimens.js';
 
 const app = document.getElementById('app');
 const state = { user: null, billing: null };
@@ -72,45 +73,58 @@ function applyTheme() {
 applyTheme();
 
 // ---------- shell ----------
+function editionLine() {
+  const d = new Date();
+  const short = innerWidth < 560;
+  const date = d.toLocaleDateString('en-IN', short ? { day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const no = Math.floor((d - new Date(2025, 0, 1)) / 864e5) + 1;
+  return short ? `No. ${no} · ${date}` : `No. ${no} · ${date} · Price: five minutes`;
+}
 function shell(active, content) {
-  const links = [['home', '#/home', 'Home'], ['games', '#/games', 'Games'], ['stats', '#/stats', 'Stats'], ['mind', '#/mind', 'Mind Kitchen'], ['moves', '#/exercises', 'Brain Exercises'], ['user', '#/profile', 'Profile']];
+  const links = [['home', '#/home', 'Front page'], ['games', '#/games', 'Games'], ['stats', '#/stats', 'Stats'], ['mind', '#/mind', 'Mind Kitchen'], ['moves', '#/exercises', 'Exercises'], ['user', '#/profile', 'Profile']];
+  const tabLabel = { 'Front page': 'Today', 'Mind Kitchen': 'Mind' };
   const u = state.user;
   const navLinks = links.slice(0, 5).concat(u.admin ? [['admin', '#/admin', 'Admin']] : []);
   return el('div', { class: 'shell' },
-    el('header', { class: 'topbar' }, el('div', { class: 'topbar-in' },
-      brandLogo('#/home'),
-      el('a', { class: 'btn ghost small hide-sm', href: '/arcade.html' }, 'Arcade'),
-      el('nav', { class: 'nav' }, navLinks.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, label))),
-      el('div', { class: 'top-right' },
-        el('span', { class: 'pill', title: 'Day streak' }, '🔥 ', String(u.streak)),
-        u.premium ? el('a', { class: 'pill gold hide-sm', href: '#/premium' }, '👑 Premium') : el('a', { class: 'btn gold small hide-sm', href: '#/premium' }, 'Go Premium'),
-        el('a', { class: 'avatar', href: '#/profile', title: 'Profile' }, (u.name || '?').charAt(0).toUpperCase())),
-    )),
+    el('header', { class: 'masthead' },
+      el('div', { class: 'mast-top' },
+        el('span', { class: 'mast-edition' }, editionLine()),
+        el('span', { class: 'mast-right' },
+          el('span', { class: 'mast-streak', title: 'Day streak' }, `Streak ${u.streak}`),
+          u.premium ? el('a', { class: 'mast-sub', href: '#/premium' }, 'Subscriber') : el('a', { class: 'mast-sub', href: '#/premium' }, 'Subscribe'),
+          el('a', { class: 'mast-avatar', href: '#/profile', title: 'Profile' }, (u.name || '?').charAt(0).toUpperCase()))),
+      el('a', { class: 'mast-title', href: '#/home', 'aria-label': 'Bheja Fry home' },
+        el('img', { src: '/brand/symbol.png', srcset: '/brand/symbol.png 1x, /brand/symbol@2x.png 2x', alt: '' }),
+        el('span', {}, 'The Bheja Fry')),
+      el('div', { class: 'mast-motto' }, 'Fresh puzzles, fried daily · Est. 2025'),
+      el('nav', { class: 'mast-nav' }, navLinks.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, label)),
+        el('a', { href: '/arcade.html', class: 'mast-arcade' }, 'Arcade ↗'))),
     el('main', { class: 'page' }, content),
-    el('nav', { class: 'tabbar', 'data-bf-bottom-bar': true }, links.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, icon(k), { 'Mind Kitchen': 'Mind', 'Brain Exercises': 'Exercises' }[label] || label))),
+    el('nav', { class: 'tabbar', 'data-bf-bottom-bar': true }, links.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, icon(k), tabLabel[label] || label))),
   );
 }
 
-function gameCard(g, { big = false } = {}) {
+function gameCard(g, { big = false, n = null } = {}) {
   const locked = !g.unlocked;
   const open = (e) => {
     e.preventDefault();
     if (locked) { go('#/premium'); toast(`${g.name} is part of the full buffet. Go Premium to unlock it.`); return; }
     location.href = playUrl(g.id);
   };
-  return el('a', { class: 'game-card' + (locked ? ' locked' : ''), href: locked ? '#/premium' : playUrl(g.id), onclick: open, dataset: { category: g.category } },
+  return el('a', { class: 'game-card' + (locked ? ' locked' : '') + (big ? ' big' : '') + (g.playedToday ? ' fried' : ''),
+    href: locked ? '#/premium' : playUrl(g.id), onclick: open, dataset: { category: g.category } },
     el('div', { class: 'game-art' },
-      el('span', { class: 'glyph', 'aria-hidden': 'true' }, GLYPH[g.id] || '🧠'),
-      g.playedToday ? el('span', { class: 'badge right done' }, '✓ Played') : null,
-      g.todayPick && !big ? el('span', { class: 'badge left' }, 'Today') : null,
-      locked ? el('div', { class: 'lock' }, el('span', {}, '🔒')) : null),
+      specimen(g.id),
+      g.playedToday ? el('span', { class: 'stamp' }, 'Fried') : null,
+      locked ? el('span', { class: 'lock-tag' }, 'Subscribers') : null),
     el('div', { class: 'game-body' },
+      el('div', { class: 'kicker' }, n ? el('b', {}, n) : null, CATS[g.category]?.label || g.category, g.todayPick && !big ? ' · today' : ''),
       el('h3', {}, g.name),
       el('p', {}, g.description),
       el('div', { class: 'game-meta' },
-        el('span', { class: 'cat-chip' }, CATS[g.category]?.label || g.category),
-        g.unscored ? null : el('span', {}, `Lvl ${g.level}`),
-        g.best ? el('span', {}, `Best ${g.best.toLocaleString()}`) : null)),
+        g.unscored ? el('span', {}, 'Unscored') : el('span', {}, `Level ${g.level}`),
+        g.best ? el('span', {}, `Best ${g.best.toLocaleString()}`) : null,
+        el('span', { class: 'go' }, locked ? 'Unlock →' : g.playedToday ? 'Again →' : 'Play →'))),
   );
 }
 
@@ -386,6 +400,14 @@ function viewWelcome() {
   )));
 }
 
+function headline(u, daily, stats) {
+  const left = daily.total - daily.done;
+  if (left <= 0) return ['Bheja fully fried; reader rests', 'All three puzzles done today. The presses roll again tomorrow morning.'];
+  if (daily.done > 0) return [`${daily.done} down, ${left} to go`, `Halfway through the thali, ${firstName()}. Don’t let it go cold.`];
+  if (daily.streak > 0) return [`Streak at ${daily.streak} ${daily.streak === 1 ? 'day' : 'days'}; reader urged to defend it`, `${greeting()}, ${firstName()}. One game keeps the run alive.`];
+  if (!stats.totalPlays) return ['Three fresh puzzles arrive; brain reported still raw', `${greeting()}, ${firstName()}. Five minutes is all it takes.`];
+  return ['Three fresh puzzles land on your doorstep', `${greeting()}, ${firstName()}. Your thali is ready: about five minutes.`];
+}
 async function viewHome() {
   app.replaceChildren(shell('home', loading()));
   const [daily, stats, games, puzzle, review] = await Promise.all([api('/daily'), api('/stats'), api('/games'),
@@ -393,42 +415,37 @@ async function viewHome() {
   const u = state.user;
   if (!u) return;   // logged out (e.g. expired token) while loading
   const mind = games.filter((g) => g.category === 'MIND');
-  const allDone = daily.done >= daily.total;
-  const content = el('div', {},
-    el('div', { class: 'hero-home' },
-      el('div', { class: 'greet' },
-        el('h1', {}, `${greeting()}, ${firstName()}!`),
-        el('p', {}, allDone ? 'Thali finished! Your bheja is perfectly fried for today. 🔥' : u.adhdMode ? 'Quick sprint time: three short games, instant wins.' : 'Your daily thali is ready. Three games, about five minutes.'),
-        el('div', { class: 'greet-stats' },
-          el('div', { class: 'greet-stat', title: freezeText(u) }, el('b', {}, `🔥 ${daily.streak}`), el('small', {}, u.streakFreeze?.usedThisWeek ? 'day streak · ❄️ frozen' : 'day streak')),
-          el('div', { class: 'greet-stat' }, el('b', {}, `${daily.done}/${daily.total}`), el('small', {}, 'played today')),
-          el('div', { class: 'greet-stat' }, el('b', {}, stats.totalPlays), el('small', {}, 'games played')))),
-      el('div', { class: 'card score-card' },
-        ring(stats.bhejaScore, 1000, { size: 128, label: String(stats.bhejaScore), sub: 'BHEJA SCORE' }),
-        el('div', {},
-          el('span', { class: 'tier' }, stats.tier),
-          el('h3', { style: { marginTop: '6px' } }, 'Your Bheja Map'),
-          stats.insights?.[0] ? el('div', { class: 'insight muted' }, stats.insights[0]) : null,
-          el('a', { href: '#/stats', class: 'link-btn', style: { display: 'inline-block', marginTop: '8px', textDecoration: 'none' } }, 'See all stats →')))),
-    streakNudge(u, daily),
-    puzzleBanner(puzzle),
-    reviewBanner(review, games),
-    weeklyBanner(),
-    exercisesBanner(),
+  const [head, deck] = headline(u, daily, stats);
+  const roman = ['I', 'II', 'III', 'IV', 'V'];
+  const notices = [puzzleBanner(puzzle), reviewBanner(review, games), streakNudge(u, daily), weeklyBanner(), exercisesBanner()].filter(Boolean);
+  const content = el('div', { class: 'front' },
+    el('section', { class: 'lead' },
+      el('div', { class: 'lead-kicker' }, u.adhdMode ? 'Today’s focus sprint' : 'Today’s thali'),
+      el('h1', { class: 'lead-head' }, head),
+      el('p', { class: 'lead-deck' }, deck),
+      el('div', { class: 'lead-facts' },
+        el('div', { title: freezeText(u) }, el('b', {}, daily.streak), el('small', {}, u.streakFreeze?.usedThisWeek ? 'day streak · frozen' : 'day streak')),
+        el('div', {}, el('b', {}, `${daily.done}/${daily.total}`), el('small', {}, 'fried today')),
+        el('div', {}, el('b', {}, stats.totalPlays), el('small', {}, 'games played')))),
+    el('section', { class: 'thali' }, daily.games.map((g, i) => gameCard(g, { big: true, n: roman[i] }))),
+    el('div', { class: 'front-cols' },
+      el('aside', { class: 'index-box' },
+        el('div', { class: 'box-title' }, 'The Bheja Index'),
+        el('div', { class: 'index-num' }, stats.bhejaScore.toLocaleString(), el('small', {}, ' / 1000')),
+        el('div', { class: 'index-tier' }, `Grade: ${stats.tier}`),
+        stats.insights?.[0] ? el('p', { class: 'index-note' }, stats.insights[0]) : null,
+        el('a', { href: '#/stats', class: 'more' }, 'Full market report →')),
+      el('section', { class: 'notices' },
+        el('div', { class: 'box-title' }, 'Notices'),
+        notices.length ? notices : el('p', { class: 'muted' }, 'Nothing new. Quiet day in town.'))),
+    u.premium ? null : el('section', { class: 'coupon' },
+      el('div', { class: 'coupon-cut' }, '✂ cut along the line'),
+      el('div', { class: 'coupon-in' },
+        el('div', {}, el('b', {}, 'Hungry for more? Get the full buffet.'), el('span', {}, 'All 30 games every day, plus your full stats.')),
+        el('a', { class: 'btn', href: '#/premium' }, 'Subscribe'))),
     el('section', { class: 'section' },
-      el('div', { class: 'section-head' },
-        el('div', { class: 'thali-head' },
-          ring(daily.done, daily.total, { size: 56, stroke: 7, label: `${daily.done}/${daily.total}` }),
-          el('div', {}, el('h2', {}, u.adhdMode ? 'Today’s focus sprint' : 'Today’s thali'), el('p', { class: 'muted' }, u.premium ? 'Your daily workout. The full buffet is unlocked too.' : 'Your 3 free games for today. Fresh picks tomorrow.'))),
-        u.premium ? null : el('a', { class: 'btn gold small hide-sm', href: '#/premium' }, 'Unlock all 30')),
-      el('div', { class: 'thali' }, daily.games.map((g) => gameCard(g, { big: true })))),
-    u.premium ? null : el('section', { class: 'section' }, el('div', { class: 'banner' },
-      el('span', { class: 'crown' }, '👑'),
-      el('div', {}, el('b', {}, 'Hungry for more? Try the full buffet.'), el('span', {}, 'Every game, every day, plus all your stats.')),
-      el('a', { class: 'btn gold', href: '#/premium' }, 'Go Premium'))),
-    el('section', { class: 'section' },
-      el('div', { class: 'section-head' }, el('div', {}, el('h2', {}, 'Need a breather? 🌿'), el('p', { class: 'muted' }, 'Mind Kitchen is free for everyone, always.')),
-        el('a', { class: 'link-btn', href: '#/mind', style: { textDecoration: 'none' } }, 'Open →')),
+      el('div', { class: 'section-head' }, el('div', {}, el('h2', {}, 'From the Mind Kitchen'), el('p', { class: 'muted' }, 'Calm tools, free for everyone, always.')),
+        el('a', { class: 'more', href: '#/mind' }, 'All of them →')),
       el('div', { class: 'games-grid' }, mind.slice(0, 4).map((g) => gameCard(g)))),
   );
   app.replaceChildren(shell('home', content));
@@ -444,7 +461,7 @@ function streakNudge(u, daily) {
   const f = u.streakFreeze || {};
   if (!daily.streak || daily.done > 0) return null;
   if (f.atRisk) {
-    return el('section', { class: 'section' }, el('div', { class: 'banner nudge risk' },
+    return el('div', { class: 'notice' }, el('div', { class: 'banner nudge risk' },
       el('span', { class: 'crown' }, '⏳'),
       el('div', {}, el('b', {}, `Your ${daily.streak}-day streak needs you today`), el('span', {}, 'This week’s streak freeze is already used. One game keeps it alive.')),
       daily.games[0] ? el('a', { class: 'btn', href: playUrl(daily.games[0].id) }, 'Play one now') : null));
@@ -454,7 +471,7 @@ function streakNudge(u, daily) {
 function weeklyBanner() {
   const d = new Date().getDay();   // Sunday = 0, Monday = 1
   if (d !== 0 && d !== 1) return null;
-  return el('section', { class: 'section' }, el('div', { class: 'banner weekly' },
+  return el('div', { class: 'notice' }, el('div', { class: 'banner weekly' },
     el('span', { class: 'crown' }, '📊'),
     el('div', {}, el('b', {}, d === 0 ? 'Your weekly report is ready' : 'Last week, plated up'), el('span', {}, 'Minutes trained, skill changes and your best game, as a card you can share.')),
     el('a', { class: 'btn', href: '#/weekly' }, 'See my week')));
@@ -463,7 +480,7 @@ function weeklyBanner() {
 function puzzleBanner(p) {
   if (!p) return null;
   const r = p.result;
-  return el('section', { class: 'section' }, el('div', { class: 'banner puzzle' },
+  return el('div', { class: 'notice' }, el('div', { class: 'banner puzzle' },
     el('span', { class: 'crown' }, '🧩'),
     el('div', {},
       el('b', {}, `Daily Puzzle #${p.number}: ${p.game.name}`),
@@ -473,7 +490,7 @@ function puzzleBanner(p) {
 }
 
 function exercisesBanner() {
-  return el('section', { class: 'section' }, el('div', { class: 'banner exercises' },
+  return el('div', { class: 'notice' }, el('div', { class: 'banner exercises' },
     el('span', { class: 'crown' }, '🙌'),
     el('div', {},
       el('b', {}, 'Brain Exercises'),
@@ -489,7 +506,7 @@ function reviewBanner(review, games) {
   if (!due.length) return null;
   const playable = due.find(([id]) => byId[id].unlocked);
   const list = due.map(([id, g]) => `${g.dueCount} ${(REVIEW_LABEL[id] || ['item', 'items'])[g.dueCount === 1 ? 0 : 1]} in ${byId[id].name}`).join(', ');
-  return el('section', { class: 'section' }, el('div', { class: 'banner review' },
+  return el('div', { class: 'notice' }, el('div', { class: 'banner review' },
     el('span', { class: 'crown' }, '🔁'),
     el('div', {}, el('b', {}, 'Time to revise'), el('span', {}, `Things you missed before are due: ${list}. They’ll come back when you play.`)),
     playable ? el('a', { class: 'btn', href: playUrl(playable[0]) }, `Revise in ${byId[playable[0]].name}`) : null));
