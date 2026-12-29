@@ -1,0 +1,8 @@
+// Defaults. Personal values (server on your network, signing team) go in Local.xcconfig, which git ignores:
+//   BHEJA_SERVER_URL = http:/$()/my-mac.local:9087
+//   DEVELOPMENT_TEAM = ABCDE12345
+BHEJA_SERVER_URL = http:/$()/localhost:9087
+PRODUCT_BUNDLE_IDENTIFIER = com.bhejafry.ios
+MARKETING_VERSION = 1.6.0
+CURRENT_PROJECT_VERSION = 14
+#include? "Local.xcconfig"

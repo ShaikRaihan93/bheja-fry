@@ -1,0 +1,238 @@
+// !$*UTF8*$!
+{
+	"archiveVersion" = "1";
+	"classes" = {
+	};
+	"objectVersion" = "56";
+	"objects" = {
+		"BF000000000000000000000A" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "BhejaFryApp.swift";
+			"sourceTree" = "<group>";
+		};
+		"BF000000000000000000000B" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "WebAppView.swift";
+			"sourceTree" = "<group>";
+		};
+		"BF000000000000000000000C" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"path" = "AppSchemeHandler.swift";
+			"sourceTree" = "<group>";
+		};
+		"BF0000000000000000000014" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BF000000000000000000000A";
+		};
+		"BF0000000000000000000015" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BF000000000000000000000B";
+		};
+		"BF0000000000000000000016" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BF000000000000000000000C";
+		};
+		"BF000000000000000000001E" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "folder.assetcatalog";
+			"path" = "Assets.xcassets";
+			"sourceTree" = "<group>";
+		};
+		"BF000000000000000000001F" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "folder";
+			"path" = "../src/main/resources/static";
+			"name" = "static";
+			"sourceTree" = "SOURCE_ROOT";
+		};
+		"BF0000000000000000000020" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.plist.xml";
+			"path" = "Info.plist";
+			"sourceTree" = "<group>";
+		};
+		"BF0000000000000000000021" = {
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.xcconfig";
+			"path" = "Config/App.xcconfig";
+			"sourceTree" = "<group>";
+		};
+		"BF0000000000000000000022" = {
+			"isa" = "PBXFileReference";
+			"explicitFileType" = "wrapper.application";
+			"path" = "BhejaFry.app";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+			"includeInIndex" = "0";
+		};
+		"BF0000000000000000000023" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BF000000000000000000001E";
+		};
+		"BF0000000000000000000024" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "BF000000000000000000001F";
+		};
+		"BF0000000000000000000028" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"BF000000000000000000000A",
+				"BF000000000000000000000B",
+				"BF000000000000000000000C",
+				"BF000000000000000000001E",
+				"BF0000000000000000000020",
+			);
+			"path" = "BhejaFry";
+			"sourceTree" = "<group>";
+		};
+		"BF0000000000000000000029" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"BF0000000000000000000022",
+			);
+			"name" = "Products";
+			"sourceTree" = "<group>";
+		};
+		"BF000000000000000000002A" = {
+			"isa" = "PBXGroup";
+			"children" = (
+				"BF0000000000000000000028",
+				"BF000000000000000000001F",
+				"BF0000000000000000000021",
+				"BF0000000000000000000029",
+			);
+			"sourceTree" = "<group>";
+		};
+		"BF0000000000000000000032" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"BF0000000000000000000014",
+				"BF0000000000000000000015",
+				"BF0000000000000000000016",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"BF0000000000000000000033" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"BF0000000000000000000023",
+				"BF0000000000000000000024",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"BF000000000000000000003D" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "16.0";
+				"SWIFT_VERSION" = "5.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"ONLY_ACTIVE_ARCH" = "YES";
+				"DEBUG_INFORMATION_FORMAT" = "dwarf";
+			};
+		};
+		"BF000000000000000000003E" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"SDKROOT" = "iphoneos";
+				"IPHONEOS_DEPLOYMENT_TARGET" = "16.0";
+				"SWIFT_VERSION" = "5.0";
+				"CLANG_ENABLE_MODULES" = "YES";
+				"TARGETED_DEVICE_FAMILY" = "1";
+				"SWIFT_COMPILATION_MODE" = "wholemodule";
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+				"VALIDATE_PRODUCT" = "YES";
+			};
+		};
+		"BF000000000000000000003C" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"BF000000000000000000003D",
+				"BF000000000000000000003E",
+			);
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"BF0000000000000000000040" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"baseConfigurationReference" = "BF0000000000000000000021";
+			"buildSettings" = {
+				"INFOPLIST_FILE" = "BhejaFry/Info.plist";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"PRODUCT_NAME" = "BhejaFry";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/Frameworks";
+			};
+		};
+		"BF0000000000000000000041" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"baseConfigurationReference" = "BF0000000000000000000021";
+			"buildSettings" = {
+				"INFOPLIST_FILE" = "BhejaFry/Info.plist";
+				"ASSETCATALOG_COMPILER_APPICON_NAME" = "AppIcon";
+				"PRODUCT_NAME" = "BhejaFry";
+				"CODE_SIGN_STYLE" = "Automatic";
+				"LD_RUNPATH_SEARCH_PATHS" = "$(inherited) @executable_path/Frameworks";
+			};
+		};
+		"BF000000000000000000003F" = {
+			"isa" = "XCConfigurationList";
+			"buildConfigurations" = (
+				"BF0000000000000000000040",
+				"BF0000000000000000000041",
+			);
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Release";
+		};
+		"BF0000000000000000000046" = {
+			"isa" = "PBXNativeTarget";
+			"buildConfigurationList" = "BF000000000000000000003F";
+			"buildPhases" = (
+				"BF0000000000000000000032",
+				"BF0000000000000000000033",
+			);
+			"buildRules" = (
+			);
+			"dependencies" = (
+			);
+			"name" = "BhejaFry";
+			"productName" = "BhejaFry";
+			"productReference" = "BF0000000000000000000022";
+			"productType" = "com.apple.product-type.application";
+		};
+		"BF0000000000000000000001" = {
+			"isa" = "PBXProject";
+			"attributes" = {
+				"LastUpgradeCheck" = "1540";
+				"BuildIndependentTargetsInParallel" = "1";
+			};
+			"buildConfigurationList" = "BF000000000000000000003C";
+			"compatibilityVersion" = "Xcode 14.0";
+			"developmentRegion" = "en";
+			"hasScannedForEncodings" = "0";
+			"knownRegions" = (
+				"en",
+				"Base",
+			);
+			"mainGroup" = "BF000000000000000000002A";
+			"productRefGroup" = "BF0000000000000000000029";
+			"projectDirPath" = "";
+			"projectRoot" = "";
+			"targets" = (
+				"BF0000000000000000000046",
+			);
+		};
+	};
+	"rootObject" = "BF0000000000000000000001";
+}

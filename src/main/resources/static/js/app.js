@@ -713,7 +713,7 @@ async function route() {
   window.scrollTo(0, 0);
   clearInterval(heroTimer);
   try {
-    if (getToken() && !state.user) state.user = await api('/me').catch(() => null);
+    if (getToken() && !state.user) state.user = await api('/me').catch((e) => { if (getToken()) throw e; return null; });   // still signed in, just no connection
     if (state.user) {
       if (PUBLIC[path]) return go('#/home');
       if (!state.user.onboarded && path !== '/welcome') return go('#/welcome');
