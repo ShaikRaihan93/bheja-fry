@@ -137,6 +137,7 @@ data class Game(
     val description: String = "",
     val skills: List<String> = emptyList(),
     val unscored: Boolean = false,
+    val isNew: Boolean = false,
     val unlocked: Boolean = false,
     val todayPick: Boolean = false,
     val playedToday: Boolean = false,

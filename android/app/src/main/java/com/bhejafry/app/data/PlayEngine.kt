@@ -75,8 +75,8 @@ class PlayEngine(
         val game = d.games.firstOrNull { it.id == gameId }
             ?: return error("UNKNOWN", "We don't know this game yet. Connect once to refresh the menu.")
         if (!OfflineRules.isUnlocked(game, d, today)) {
-            val msg = if (d.picks[today] == null) "Connect once to get today's thali."
-            else "This game isn't on today's thali. Get the full buffet to play it any time."
+            val msg = if (d.picks[today] == null) "Connect once to get today's line."
+            else "This game isn't on today's line. Go Premium to play it any time."
             return error("LOCKED", msg)
         }
         val sessionId = UUID.randomUUID().toString()
@@ -183,7 +183,7 @@ class PlayEngine(
         val res = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) { block(r) }
         return res.fold({ it.toString() }, { e ->
             val ae = e as? ApiException
-            if (ae?.isNetwork == true) error("OFFLINE", "The daily puzzle needs a connection. Your thali games still work offline.")
+            if (ae?.isNetwork == true) error("OFFLINE", "The daily puzzle needs a connection. Your daily games still work offline.")
             else error(ae?.code ?: "ERROR", e.message ?: "Something went wrong.")
         })
     }

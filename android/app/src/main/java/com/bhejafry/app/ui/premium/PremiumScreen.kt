@@ -50,6 +50,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.bhejafry.app.billing.BillingManager
+import com.bhejafry.app.ui.theme.CoachBlue
+import com.bhejafry.app.ui.theme.linkText
 import com.bhejafry.app.data.AuthState
 import com.bhejafry.app.data.BillingConfig
 import com.bhejafry.app.data.Repository
@@ -59,7 +61,7 @@ import com.bhejafry.app.ui.components.ErrorState
 import com.bhejafry.app.ui.components.LoadingState
 import com.bhejafry.app.ui.nav.appViewModel
 import com.bhejafry.app.ui.theme.Bheja
-import com.bhejafry.app.ui.theme.Saffron
+import com.bhejafry.app.ui.theme.Signal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -146,10 +148,10 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 private val perks = listOf(
-    "Every game unlocked, every day" to "Not just today's thali: the whole spread.",
+    "Every game unlocked, every day" to "Not just today's three stops.",
     "Train your weakest skills" to "Pick any game to push your Bheja Map where it needs it.",
     "Deeper levels" to "Climb all 10 levels across every game.",
-    "Support an indie desi app" to "Keep the kadhai hot and new games coming.",
+    "Support an indie desi app" to "Helps new games keep coming.",
 )
 
 @Composable
@@ -167,7 +169,7 @@ fun PremiumScreen(onBack: () -> Unit) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color(0xFF2A1B10), Color(0xFF4A2A12))))
+                .background(CoachBlue)
                 .statusBarsPadding()
                 .padding(bottom = 28.dp),
         ) {
@@ -182,16 +184,16 @@ fun PremiumScreen(onBack: () -> Unit) {
                     Icon(Icons.Rounded.WorkspacePremium, null, tint = gold, modifier = Modifier.size(52.dp))
                 }
                 Spacer(Modifier.height(14.dp))
-                Text("The full buffet", style = MaterialTheme.typography.displaySmall, color = Color.White)
+                Text("Travel first class", style = MaterialTheme.typography.displaySmall, color = Color.White)
                 Text(
-                    if (user?.premium == true) "You're feasting. Enjoy every game." else "Today's thali is free. Premium serves everything.",
+                    if (user?.premium == true) "You're on board. Enjoy every game." else "Three games a day are free. Premium opens them all.",
                     style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.Center,
                 )
             }
         }
 
         when {
-            s.loading && s.config == null -> LoadingState(text = "Laying out the buffet...")
+            s.loading && s.config == null -> LoadingState(text = "Checking fares...")
             s.config == null -> ErrorState(
                 if (offline) "You're offline. Premium plans need an internet connection." else s.error ?: "Couldn't load plans.",
                 onRetry = vm::load,
@@ -211,7 +213,7 @@ fun PremiumScreen(onBack: () -> Unit) {
                                 Icon(Icons.Rounded.CheckCircle, null, tint = gold)
                                 Spacer(Modifier.width(10.dp))
                                 Text(
-                                    "Full buffet unlocked" + (user.premiumUntil?.let { "  ·  renews/ends ${it.take(10)}" } ?: ""),
+                                    "Premium is active" + (user.premiumUntil?.let { "  ·  renews/ends ${it.take(10)}" } ?: ""),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                             }
@@ -220,7 +222,7 @@ fun PremiumScreen(onBack: () -> Unit) {
 
                     perks.forEach { (t, b) ->
                         Row(verticalAlignment = Alignment.Top) {
-                            Icon(Icons.Rounded.CheckCircle, null, tint = Saffron, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Rounded.CheckCircle, null, tint = linkText(), modifier = Modifier.size(22.dp))
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(t, style = MaterialTheme.typography.titleSmall)
@@ -238,12 +240,12 @@ fun PremiumScreen(onBack: () -> Unit) {
                                 onClick = { vm.select(plan.id) },
                                 shape = MaterialTheme.shapes.large,
                                 color = if (selected) Bheja.colors.primarySoft else MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Saffron else MaterialTheme.colorScheme.outlineVariant),
+                                border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Signal else MaterialTheme.colorScheme.outlineVariant),
                             ) {
                                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null,
-                                        tint = if (selected) Saffron else MaterialTheme.colorScheme.outline,
+                                        tint = if (selected) linkText() else MaterialTheme.colorScheme.outline,
                                     )
                                     Spacer(Modifier.width(12.dp))
                                     Column(Modifier.weight(1f)) {
@@ -251,7 +253,7 @@ fun PremiumScreen(onBack: () -> Unit) {
                                             Text(plan.label.ifBlank { plan.id.replaceFirstChar { it.uppercase() } }, style = MaterialTheme.typography.titleMedium)
                                             if (plan.id == "yearly") {
                                                 Spacer(Modifier.width(8.dp))
-                                                Surface(shape = RoundedCornerShape(50), color = gold) {
+                                                Surface(shape = RoundedCornerShape(6.dp), color = gold) {
                                                     Text("Best value", Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = Color(0xFF3A2A00))
                                                 }
                                             }
@@ -273,7 +275,7 @@ fun PremiumScreen(onBack: () -> Unit) {
                         }
 
                         BigButton(
-                            text = "Unlock the full buffet",
+                            text = "Go Premium",
                             onClick = { activity?.let(vm::buy) },
                             enabled = !offline && billing.available == true && cfg.googleEnabled && s.selectedPlan != null,
                             loading = billing.busy,

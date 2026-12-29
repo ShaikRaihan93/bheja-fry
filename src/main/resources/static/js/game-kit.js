@@ -316,3 +316,29 @@ export function dropdown(opts = {}) {
     destroy() { close(); root.remove(); },
   };
 }
+
+/**
+ * Pausable scheduler: jobs don't advance while the host is paused.
+ * const clock = createClock(ctx); clock.after(800, fn); … clock.destroy() in the game's destroy().
+ */
+export function createClock(ctx) {
+  let t = 0, last = performance.now(), raf = 0, dead = false;
+  let jobs = [];
+  const loop = (now) => {
+    if (dead) return;
+    const dt = Math.min(250, now - last); last = now;
+    if (!ctx.isPaused()) {
+      t += dt;
+      const due = jobs.filter((j) => j.at <= t);
+      jobs = jobs.filter((j) => j.at > t);
+      due.forEach((j) => { if (!dead) j.fn(); });
+    }
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  return {
+    now: () => t,
+    after(ms, fn) { jobs.push({ at: t + ms, fn }); },
+    destroy() { dead = true; cancelAnimationFrame(raf); jobs = []; },
+  };
+}

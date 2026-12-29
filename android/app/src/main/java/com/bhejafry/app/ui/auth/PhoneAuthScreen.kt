@@ -71,11 +71,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bhejafry.app.data.User
+import com.bhejafry.app.ui.theme.linkText
 import com.bhejafry.app.ui.components.BigButton
 import com.bhejafry.app.ui.components.IconBadge
 import com.bhejafry.app.ui.nav.appViewModel
 import com.bhejafry.app.ui.theme.Bheja
-import com.bhejafry.app.ui.theme.Saffron
+import com.bhejafry.app.ui.theme.Signal
 
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
@@ -106,7 +107,7 @@ fun PhoneAuthScreen(onAuthenticated: (User) -> Unit, onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
         ) {
-            IconBadge(Icons.Rounded.Sms, Saffron, Bheja.colors.primarySoft, size = 56.dp)
+            IconBadge(Icons.Rounded.Sms, linkText(), Bheja.colors.primarySoft, size = 56.dp)
             Spacer(Modifier.height(16.dp))
             AnimatedContent(targetState = s.step, label = "step") { step ->
                 Column {
@@ -132,7 +133,7 @@ private fun Title(title: String, subtitle: String) {
 @Composable
 private fun ErrorBox(text: String?) {
     if (text == null) return
-    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = RoundedCornerShape(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
@@ -149,7 +150,7 @@ private fun PhoneStepContent(s: PhoneUiState, vm: PhoneAuthViewModel) {
     Title("Continue with phone", "We'll text you a 6-digit code. New here? This creates your account.")
     Row(verticalAlignment = Alignment.CenterVertically) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(6.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.height(56.dp),
         ) {
@@ -166,7 +167,7 @@ private fun PhoneStepContent(s: PhoneUiState, vm: PhoneAuthViewModel) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             // Some keyboards' number pads report the ✓ key as Go/Send or as a plain Enter key instead of Done: handle them all.
             keyboardActions = KeyboardActions(onDone = { vm.sendCode() }, onGo = { vm.sendCode() }, onSend = { vm.sendCode() }, onNext = { vm.sendCode() }),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(6.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surface,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -226,7 +227,7 @@ private fun NameStepContent(s: PhoneUiState, vm: PhoneAuthViewModel) {
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { vm.verify() }),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -283,11 +284,11 @@ private fun OtpInput(code: String, onChange: (String) -> Unit, enabled: Boolean)
                             Modifier
                                 .weight(1f)
                                 .aspectRatio(0.85f)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(if (filled) Bheja.colors.primarySoft else MaterialTheme.colorScheme.surface)
                                 .border(
-                                    BorderStroke(if (active) 2.dp else 1.dp, if (active) Saffron else MaterialTheme.colorScheme.outline),
-                                    RoundedCornerShape(14.dp),
+                                    BorderStroke(if (active) 2.dp else 1.dp, if (active) Signal else MaterialTheme.colorScheme.outline),
+                                    RoundedCornerShape(6.dp),
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {

@@ -145,9 +145,9 @@ check("daily games are unlocked + todayPick", all(g["unlocked"] and g["todayPick
 check("daily picks are stable", [g["id"] for g in req("GET", "/api/daily", token=tA)[1]["games"]] == ids)
 
 s, games = req("GET", "/api/games", token=tA)
-check("35 entries in the catalogue (30 games + 5 Brain Exercises)", s == 200 and len(games) == 35, str(len(games)))
+check("40 entries in the catalogue (35 games + 5 Brain Exercises)", s == 200 and len(games) == 40, str(len(games)))
 byid = {g["id"]: g for g in games}
-check("game ids unique", len(byid) == 35)
+check("game ids unique", len(byid) == 40)
 check("every game has name, category, description, skills list",
       all(g["name"] and g["category"] and g["description"] and isinstance(g["skills"], list) for g in games))
 mind = [g for g in games if g["category"] == "MIND"]
@@ -155,7 +155,7 @@ check("5 Mind Kitchen tools, all unlocked for free users", len(mind) == 5 and al
 moves = [g for g in games if g["category"] == "MOVE"]
 check("5 Brain Exercises, all unlocked and unscored for free users", len(moves) == 5 and all(g["unlocked"] and g["unscored"] for g in moves))
 locked = [g for g in games if not g["unlocked"]]
-check("free user: exactly 30 - 3 - 5 = 22 locked games", len(locked) == 22, str(len(locked)))
+check("free user: exactly 35 - 3 - 5 = 27 locked games", len(locked) == 27, str(len(locked)))
 check("unscored tools flagged", {g["id"] for g in games if g["unscored"]} == {"thought-record", "box-breathing", "grounding-54321", "focus-sprint",
       "finger-taps", "fist-point", "thumb-point", "index-pinky", "nose-ear"})
 

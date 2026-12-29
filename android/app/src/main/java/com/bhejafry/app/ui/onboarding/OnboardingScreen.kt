@@ -36,20 +36,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bhejafry.app.container
+import com.bhejafry.app.ui.theme.linkText
 import com.bhejafry.app.data.AuthState
 import com.bhejafry.app.ui.components.BigButton
 import com.bhejafry.app.ui.components.BrandMark
 import com.bhejafry.app.ui.components.Category
 import com.bhejafry.app.ui.components.IconBadge
+import com.bhejafry.app.ui.components.GameThumb
 import com.bhejafry.app.ui.nav.Routes
-import com.bhejafry.app.ui.theme.Saffron
-import com.bhejafry.app.ui.theme.SaffronStrong
+import com.bhejafry.app.ui.theme.Ink
+import com.bhejafry.app.ui.theme.Signal
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -72,14 +73,14 @@ fun SplashScreen(onDone: (String) -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Saffron, SaffronStrong))),
+            .background(Signal),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             BrandMark(size = 128.dp, modifier = Modifier.scale(scale.value))
             Spacer(Modifier.height(20.dp))
-            Text("Bheja Fry", style = MaterialTheme.typography.displayMedium, color = androidx.compose.ui.graphics.Color.White)
-            Text("Roz ka dimaagi tadka", style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f))
+            Text("Bheja Fry", style = MaterialTheme.typography.displayMedium, color = Ink)
+            Text("Roz ka dimaagi tadka", style = MaterialTheme.typography.titleMedium, color = Ink.copy(alpha = 0.85f))
         }
     }
 }
@@ -90,15 +91,15 @@ private data class Page(val title: String, val body: String, val art: @Composabl
 fun OnboardingScreen(onFinish: () -> Unit) {
     val pages = listOf(
         Page(
-            "A daily tadka for your bheja",
+            "A daily trip for your bheja",
             "Three quick games a day, about five minutes. Sharper focus, memory, maths, words and planning.",
-        ) { ThaliArt() },
+        ) { LineArt() },
         Page(
             "Watch your Bheja Map grow",
             "Six skills, five tiers: from Kaccha to Bheja Master. A coach that tells you what's improving, no gyaan overload.",
         ) {
             Box(Modifier.size(220.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                IconBadge(Icons.Rounded.Insights, Saffron, MaterialTheme.colorScheme.surface, size = 120.dp)
+                IconBadge(Icons.Rounded.Insights, linkText(), MaterialTheme.colorScheme.surface, size = 120.dp)
             }
         },
         Page(
@@ -149,8 +150,8 @@ fun OnboardingScreen(onFinish: () -> Unit) {
                         .padding(horizontal = 4.dp)
                         .height(8.dp)
                         .width(w)
-                        .clip(RoundedCornerShape(50))
-                        .background(if (i == pager.currentPage) Saffron else MaterialTheme.colorScheme.outline),
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (i == pager.currentPage) Signal else MaterialTheme.colorScheme.outline),
                 )
             }
         }
@@ -161,17 +162,12 @@ fun OnboardingScreen(onFinish: () -> Unit) {
     }
 }
 
-/** Three category "katoris" on a round plate: today's thali. */
+/** Three stops on a railway line: one per daily game. */
 @Composable
-private fun ThaliArt() {
-    Box(
-        Modifier.size(240.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(Modifier.size(196.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface))
-        IconBadge(Category.FOCUS.icon, Category.FOCUS.color, Category.FOCUS.soft, size = 72.dp, modifier = Modifier.offset(y = (-52).dp))
-        IconBadge(Category.MEMORY.icon, Category.MEMORY.color, Category.MEMORY.soft, size = 72.dp, modifier = Modifier.offset(x = (-48).dp, y = 34.dp))
-        IconBadge(Category.MATH.icon, Category.MATH.color, Category.MATH.soft, size = 72.dp, modifier = Modifier.offset(x = 48.dp, y = 34.dp))
+private fun LineArt() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        listOf(Category.FOCUS to "schulte-table", Category.MEMORY to "platform-change", Category.MATH to "number-rush").forEach { (cat, id) ->
+            GameThumb(id, cat.icon, cat.color, cat.soft, size = 92.dp)
+        }
     }
 }
-

@@ -46,8 +46,8 @@ import com.bhejafry.app.data.Reminders
 import com.bhejafry.app.data.RemindersUpdate
 import com.bhejafry.app.reminders.ReminderLogic
 import com.bhejafry.app.ui.theme.Bheja
-import com.bhejafry.app.ui.theme.Saffron
-import com.bhejafry.app.ui.theme.saffronText
+import com.bhejafry.app.ui.theme.Signal
+import com.bhejafry.app.ui.theme.linkText
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 
@@ -83,8 +83,8 @@ fun RemindersSection(r: Reminders, offline: Boolean) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Bheja.colors.primarySoft), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Notifications, null, tint = Saffron, modifier = Modifier.size(20.dp))
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)).background(Bheja.colors.primarySoft), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Notifications, null, tint = linkText(), modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -99,15 +99,15 @@ fun RemindersSection(r: Reminders, offline: Boolean) {
                     TextButton(onClick = {
                         if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
                         else c.reminders.canNotify().also { allowed = it }
-                    }) { Text("Allow", color = saffronText()) }
+                    }) { Text("Allow", color = linkText()) }
                 }
             }
             Divider(color = MaterialTheme.colorScheme.outlineVariant)
-            ToggleRow("Daily thali reminder", "“Today’s thali is ready”, if you haven’t played", r.daily, enabled) { save(RemindersUpdate(daily = it), it) }
+            ToggleRow("Daily reminder", "When today’s games are ready and you haven’t played", r.daily, enabled) { save(RemindersUpdate(daily = it), it) }
             TimeRow("Remind me at", r.time, times(6, 22), enabled && r.daily) { save(RemindersUpdate(time = it)) }
             if (r.daily && ReminderLogic.inQuiet(ReminderLogic.parse(r.time, LocalTime.of(9, 0)), ReminderLogic.parse(r.quietStart, LocalTime.of(22, 0)), ReminderLogic.parse(r.quietEnd, LocalTime.of(8, 0)))) {
                 Text("That’s inside quiet hours, so it will wait until ${nice(r.quietEnd)}.", style = MaterialTheme.typography.bodySmall,
-                    color = saffronText(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    color = linkText(), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             }
             ToggleRow("Streak nudges", "Evening heads-up when your streak is waiting", r.streak, enabled) { save(RemindersUpdate(streak = it), it) }
             ToggleRow("Weekly report", "Sunday evening, when your week is plated up", r.weekly, enabled) { save(RemindersUpdate(weekly = it), it) }
@@ -127,7 +127,7 @@ private fun ToggleRow(title: String, sub: String, checked: Boolean, enabled: Boo
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled, colors = SwitchDefaults.colors(checkedTrackColor = Saffron),
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled, colors = SwitchDefaults.colors(checkedTrackColor = Signal),
             modifier = Modifier.semantics { contentDescription = title })
     }
 }
@@ -140,7 +140,7 @@ private fun TimeRow(title: String, value: String, options: List<String>, enabled
             color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
         Box {
             TextButton(onClick = { open = true }, enabled = enabled, modifier = Modifier.semantics { contentDescription = "$title ${nice(value)}" }) {
-                Text(nice(value), color = if (enabled) saffronText() else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(nice(value), color = if (enabled) linkText() else MaterialTheme.colorScheme.onSurfaceVariant)
                 Icon(Icons.Rounded.ExpandMore, null)
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

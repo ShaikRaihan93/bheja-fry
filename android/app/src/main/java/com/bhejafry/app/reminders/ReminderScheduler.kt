@@ -70,12 +70,12 @@ class ReminderScheduler(private val context: Context) {
 
     private fun show(kind: ReminderKind, s: ReminderState, firstName: String) {
         val (title, text, open) = when (kind) {
-            ReminderKind.DAILY -> Triple("Today's thali is ready 🍛", "Three quick games, about five minutes. Your bheja is hungry${if (firstName.isNotBlank()) ", $firstName" else ""}!", "home")
+            ReminderKind.DAILY -> Triple("Your train is ready", "Three quick games, about five minutes. All aboard${if (firstName.isNotBlank()) ", $firstName" else ""}!", "home")
             ReminderKind.STREAK -> if (s.streakAtRisk)
-                Triple("Your ${s.streak}-day streak needs you 🔥", "This week's streak freeze is used. One game tonight keeps it alive.", "home")
+                Triple("Your ${s.streak}-day streak needs you", "This week's streak freeze is used. One game tonight keeps it alive.", "home")
             else
-                Triple("Keep your ${s.streak}-day streak going 🔥", "A quick game before bed? (Your streak freeze has your back if not.)", "home")
-            ReminderKind.WEEKLY -> Triple("Your weekly report is ready 📊", "Minutes trained, skill changes and your best game, as a card you can share.", "weekly")
+                Triple("Keep your ${s.streak}-day streak going", "A quick game before bed? (Your streak freeze has your back if not.)", "home")
+            ReminderKind.WEEKLY -> Triple("Your weekly report is ready", "Minutes trained, skill changes and your best game, as a card you can share.", "weekly")
         }
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -84,7 +84,7 @@ class ReminderScheduler(private val context: Context) {
         val pi = PendingIntent.getActivity(context, kind.ordinal, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_bheja)
-            .setColor(0xFFFF9200.toInt())
+            .setColor(0xFF1B3F8B.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -98,7 +98,7 @@ class ReminderScheduler(private val context: Context) {
     private fun createChannel() {
         if (Build.VERSION.SDK_INT < 26) return
         val ch = NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Daily thali, streak nudges and the weekly report"
+            description = "Daily games, streak nudges and the weekly report"
         }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
     }

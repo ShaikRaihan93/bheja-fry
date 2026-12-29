@@ -1,6 +1,12 @@
 package com.bhejafry.app.ui.games
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Divider
+import androidx.compose.ui.graphics.Color
+import com.bhejafry.app.ui.theme.Danger
+import com.bhejafry.app.ui.theme.Ink
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,7 +55,7 @@ import com.bhejafry.app.ui.components.OnResume
 import com.bhejafry.app.ui.components.WellbeingNote
 import com.bhejafry.app.ui.nav.appViewModel
 import com.bhejafry.app.ui.theme.Bheja
-import com.bhejafry.app.ui.theme.Saffron
+import com.bhejafry.app.ui.theme.Signal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -107,7 +113,7 @@ fun GamesScreen(initialCategory: String?, onPlay: (String) -> Unit, onPremium: (
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
-            Text("Games", style = MaterialTheme.typography.headlineLarge)
+            Text("Timetable", style = MaterialTheme.typography.headlineLarge)
             Text(
                 "${s.games.count { it.category != "MIND" }} games in 5 categories, plus the Mind Kitchen",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -117,7 +123,7 @@ fun GamesScreen(initialCategory: String?, onPlay: (String) -> Unit, onPremium: (
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { Chip("All", s.filter == null, Saffron) { vm.setFilter(null) } }
+            item { Chip("All lines", s.filter == null, MaterialTheme.colorScheme.onSurface) { vm.setFilter(null) } }
             items(Category.values().filter { it != Category.MOVE }) { cat ->
                 Chip(cat.label, s.filter == cat.key, cat.color) { vm.setFilter(if (s.filter == cat.key) null else cat.key) }
             }
@@ -132,7 +138,7 @@ fun GamesScreen(initialCategory: String?, onPlay: (String) -> Unit, onPremium: (
                     .filter { it.second.isNotEmpty() }
                 LazyColumn(
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     if (!s.premium) {
                         item {
@@ -146,7 +152,7 @@ fun GamesScreen(initialCategory: String?, onPlay: (String) -> Unit, onPremium: (
                                     Icon(Icons.Rounded.WorkspacePremium, null, tint = Bheja.colors.gold)
                                     Spacer(Modifier.width(10.dp))
                                     Text(
-                                        "Today's thali is on the house. The full buffet unlocks every game.",
+                                        "Three games a day are free. Premium opens every game.",
                                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
                                     )
                                     Icon(Icons.Rounded.ChevronRight, null)
@@ -155,7 +161,7 @@ fun GamesScreen(initialCategory: String?, onPlay: (String) -> Unit, onPremium: (
                         }
                     }
                     if (groups.isEmpty()) {
-                        item { Text("Nothing on this plate yet.", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        item { Text("Nothing on this line yet.", modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     groups.forEach { (cat, games) ->
                         item(key = "h-${cat.key}") { CategoryHeader(cat, games.size) }
@@ -176,10 +182,10 @@ private fun Chip(label: String, selected: Boolean, color: androidx.compose.ui.gr
         selected = selected,
         onClick = onClick,
         label = { Text(label) },
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(6.dp),
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = color,
-            selectedLabelColor = androidx.compose.ui.graphics.Color.White,
+            selectedLabelColor = MaterialTheme.colorScheme.surface,
             containerColor = MaterialTheme.colorScheme.surface,
         ),
     )
@@ -187,17 +193,11 @@ private fun Chip(label: String, selected: Boolean, color: androidx.compose.ui.gr
 
 @Composable
 private fun CategoryHeader(cat: Category, count: Int) {
-    Row(Modifier.padding(top = 14.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconBadge(cat.icon, cat.color, cat.soft, size = 32.dp)
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(cat.label, style = MaterialTheme.typography.titleLarge)
-            Text(
-                if (cat == Category.MIND) "Need a breather? Unscored and always free." else cat.tagline,
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text("$count", style = MaterialTheme.typography.labelLarge, color = cat.color)
+    // a coloured line header, like the web timetable; dark mode keeps the text dark on the lighter line colours
+    val on = if (Bheja.colors.isDark) Ink else Color.White
+    Column(Modifier.fillMaxWidth().padding(top = 18.dp).background(cat.color, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Text(cat.label, style = MaterialTheme.typography.titleLarge, color = on)
+        Text(if (cat == Category.MIND) "Unscored and always free" else cat.tagline, style = MaterialTheme.typography.bodySmall, color = on)
     }
 }
 
@@ -205,48 +205,27 @@ private fun CategoryHeader(cat: Category, count: Int) {
 private fun GameRow(game: Game, onClick: () -> Unit) {
     val cat = Category.of(game.category)
     val locked = !game.unlocked
-    Surface(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, if (game.todayPick) cat.color.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            GameThumb(game.id, cat.icon, cat.color, cat.soft, size = 48.dp, modifier = Modifier.alpha(if (locked) 0.55f else 1f))
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            GameThumb(game.id, cat.icon, cat.color, cat.soft, size = 76.dp, modifier = Modifier.alpha(if (locked) 0.55f else 1f))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(game.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (game.todayPick) {
+                    if (game.isNew) {
                         Spacer(Modifier.width(6.dp))
-                        Tag("Today's thali", cat.color)
+                        Text("New", Modifier.background(Danger, RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.labelSmall, color = Color.White)
                     }
                 }
-                Text(
-                    game.description, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
+                Text(game.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (!game.unscored) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Level ${game.level}" + (game.best?.let { "  ·  Best $it" } ?: "") + (if (game.playedToday) "  ·  Played today" else ""),
-                        style = MaterialTheme.typography.labelMedium, color = cat.color,
-                    )
+                    Text("Level ${game.level}" + (game.best?.let { "  ·  Best $it" } ?: ""), style = MaterialTheme.typography.labelMedium)
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            if (locked) {
-                Icon(Icons.Rounded.Lock, contentDescription = "Locked: Premium", tint = Bheja.colors.gold, modifier = Modifier.size(22.dp))
-            } else {
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Spacer(Modifier.width(10.dp))
+            if (locked) Text("Locked", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else Text(if (game.playedToday) "Again" else "Play", Modifier.background(Signal, RoundedCornerShape(6.dp)).padding(horizontal = 14.dp, vertical = 9.dp), style = MaterialTheme.typography.labelLarge, color = Ink)
         }
-    }
-}
-
-@Composable
-private fun Tag(text: String, color: androidx.compose.ui.graphics.Color) {
-    Surface(shape = RoundedCornerShape(50), color = color.copy(alpha = 0.14f)) {
-        Text(text, Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
+        Divider(color = MaterialTheme.colorScheme.outline)
     }
 }

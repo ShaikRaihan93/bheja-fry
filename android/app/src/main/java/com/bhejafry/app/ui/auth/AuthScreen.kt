@@ -138,7 +138,7 @@ fun AuthScreen(onAuthenticated: (User) -> Unit, onPhone: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                if (s.registerMode) "Create an account to start today's thali." else "Log in and get that bheja sizzling.",
+                if (s.registerMode) "Create an account to start today's line." else "Log in and hop back on.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -180,7 +180,7 @@ fun AuthScreen(onAuthenticated: (User) -> Unit, onPhone: () -> Unit) {
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(6.dp),
                 ) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
@@ -226,7 +226,7 @@ fun AuthScreen(onAuthenticated: (User) -> Unit, onPhone: () -> Unit) {
                     onClick = onPhone,
                     enabled = !s.loading && !s.googleLoading,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(50),
+                    shape = RoundedCornerShape(6.dp),
                 ) {
                     Icon(Icons.Rounded.PhoneAndroid, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(10.dp))
@@ -253,7 +253,7 @@ private fun GoogleButton(onClick: () -> Unit, loading: Boolean, enabled: Boolean
         onClick = onClick,
         enabled = enabled && !loading,
         modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(6.dp),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFF747775)),
     ) {
@@ -298,7 +298,7 @@ private fun Field(
         keyboardActions = actions,
         visualTransformation = visual,
         trailingIcon = trailing,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(6.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,

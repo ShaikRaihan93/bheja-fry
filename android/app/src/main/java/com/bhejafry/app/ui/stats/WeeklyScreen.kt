@@ -5,10 +5,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -64,8 +62,8 @@ import com.bhejafry.app.ui.components.Category
 import com.bhejafry.app.ui.components.ErrorState
 import com.bhejafry.app.ui.components.LoadingState
 import com.bhejafry.app.ui.theme.Bheja
-import com.bhejafry.app.ui.theme.Saffron
-import com.bhejafry.app.ui.theme.saffronText
+import com.bhejafry.app.ui.theme.Signal
+import com.bhejafry.app.ui.theme.linkText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -136,7 +134,7 @@ fun WeeklyScreen(onBack: () -> Unit) {
             ) {
                 Surface(shape = MaterialTheme.shapes.large, color = Bheja.colors.primarySoft) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                        Text(range(w).uppercase() + if (w.inProgress) " · IN PROGRESS" else "", style = MaterialTheme.typography.labelMedium, color = saffronText(), fontWeight = FontWeight.Black)
+                        Text(range(w).uppercase() + if (w.inProgress) " · IN PROGRESS" else "", style = MaterialTheme.typography.labelMedium, color = linkText(), fontWeight = FontWeight.Black)
                         Spacer(Modifier.height(4.dp))
                         Text(w.headline, style = MaterialTheme.typography.titleLarge)
                         Spacer(Modifier.height(14.dp))
@@ -151,7 +149,7 @@ fun WeeklyScreen(onBack: () -> Unit) {
                                 }
                             },
                             enabled = !sharing,
-                            colors = ButtonDefaults.buttonColors(containerColor = Saffron, contentColor = Color(0xFF2B1B2F)),
+                            colors = ButtonDefaults.buttonColors(containerColor = Signal, contentColor = Color(0xFF15191B)),
                         ) {
                             Icon(Icons.Rounded.Share, null); Spacer(Modifier.width(8.dp))
                             Text(if (sharing) "Preparing..." else "Share card", fontWeight = FontWeight.Bold)
@@ -167,8 +165,8 @@ fun WeeklyScreen(onBack: () -> Unit) {
                     w.skills.forEach { s ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(s.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1.3f))
-                            Box(Modifier.weight(1.4f).height(8.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                                Box(Modifier.fillMaxHeight().fillMaxWidth((s.after / 1000f).coerceIn(0f, 1f)).clip(RoundedCornerShape(50)).background(Saffron))
+                            Box(Modifier.weight(1.4f).height(8.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                                Box(Modifier.fillMaxHeight().fillMaxWidth((s.after / 1000f).coerceIn(0f, 1f)).clip(RoundedCornerShape(6.dp)).background(Signal))
                             }
                             Text(
                                 when { s.isNew -> "NEW"; s.after == 0 -> "–"; s.change == 0 -> "="; else -> signed(s.change) },
@@ -213,7 +211,7 @@ private fun WeekBars(w: WeeklyReport) {
                     val frac = if (d.plays > 0) 0.35f + 0.65f * d.plays / max else 0.1f
                     Box(
                         Modifier.fillMaxWidth().fillMaxHeight(frac).clip(RoundedCornerShape(8.dp))
-                            .background(if (d.plays > 0) Saffron else if (d.frozen) Color(0xFFB5DCF5) else MaterialTheme.colorScheme.surfaceVariant),
+                            .background(if (d.plays > 0) Signal else if (d.frozen) Color(0xFFB5DCF5) else MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center,
                     ) { if (d.frozen) Text("❄", style = MaterialTheme.typography.labelSmall) }
                 }
@@ -229,7 +227,7 @@ private fun Tile(value: String, label: String, modifier: Modifier) {
     Surface(modifier = modifier, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.padding(12.dp)) {
-            Text(value, style = MaterialTheme.typography.headlineMedium, color = saffronText())
+            Text(value, style = MaterialTheme.typography.headlineMedium, color = linkText())
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -268,22 +266,20 @@ private fun drawCard(ctx: Context, w: WeeklyReport, name: String): Bitmap {
     val W = 1080f; val H = 1350f
     val bmp = Bitmap.createBitmap(W.toInt(), H.toInt(), Bitmap.Config.ARGB_8888)
     val cv = Canvas(bmp)
-    val saffron = 0xFFFF9200.toInt(); val ink = 0xFF2B1B2F.toInt(); val muted = 0xFF6E5E72.toInt(); val cream = 0xFFFFF6EA.toInt()
+    val saffron = 0xFF1B3F8B.toInt(); val ink = 0xFF15191B.toInt(); val muted = 0xFF4F5A5C.toInt(); val cream = 0xFFE3E8E6.toInt()
     val bold = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     fun paint(color: Int, size: Float, tf: Typeface = bold, align: Paint.Align = Paint.Align.LEFT) =
         Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; textSize = size; typeface = tf; textAlign = align }
 
-    cv.drawRect(0f, 0f, W, H, Paint().apply { shader = LinearGradient(0f, 0f, W, H, 0xFFFFB347.toInt(), 0xFFFF6B4A.toInt(), Shader.TileMode.CLAMP) })
-    val bubble = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1FFFFFFF }
-    cv.drawCircle(930f, 120f, 220f, bubble); cv.drawCircle(120f, 1240f, 260f, bubble)
+    cv.drawRect(0f, 0f, W, H, Paint().apply { color = 0xFFFFC72C.toInt() })
 
     BitmapFactory.decodeResource(ctx.resources, R.drawable.brand_symbol)?.let { logo ->
         cv.drawBitmap(logo, null, RectF(72f, 64f, 168f, 160f), Paint(Paint.FILTER_BITMAP_FLAG))
     }
-    cv.drawText("Bheja Fry", 186f, 118f, paint(0xFFFFFFFF.toInt(), 52f))
-    cv.drawText("Weekly report · ${range(w)}", 188f, 158f, paint(0xFFFFFFFF.toInt(), 30f, Typeface.DEFAULT))
+    cv.drawText("Bheja Fry", 186f, 118f, paint(ink, 52f))
+    cv.drawText("Weekly report · ${range(w)}", 188f, 158f, paint(ink, 30f, Typeface.DEFAULT))
 
-    cv.drawRoundRect(RectF(56f, 210f, W - 56f, H - 90f), 48f, 48f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cream })
+    cv.drawRoundRect(RectF(56f, 210f, W - 56f, H - 90f), 12f, 12f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = cream })
     cv.drawText(if (name.isBlank()) "My week" else "$name's week", 104f, 300f, paint(ink, 56f))
     cv.drawText(w.headline.take(60), 104f, 352f, paint(muted, 30f, Typeface.DEFAULT))
 
@@ -291,7 +287,7 @@ private fun drawCard(ctx: Context, w: WeeklyReport, name: String): Bitmap {
     val tw = (W - 208f - 40f) / 3
     tiles.forEachIndexed { i, (big, small) ->
         val x = 104f + i * (tw + 20f); val y = 430f
-        cv.drawRoundRect(RectF(x, y, x + tw, y + 170f), 28f, 28f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
+        cv.drawRoundRect(RectF(x, y, x + tw, y + 170f), 10f, 10f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() })
         cv.drawText(big, x + tw / 2, y + 96f, paint(saffron, 72f, align = Paint.Align.CENTER))
         cv.drawText(small, x + tw / 2, y + 140f, paint(muted, 26f, Typeface.DEFAULT, Paint.Align.CENTER))
     }
@@ -299,7 +295,7 @@ private fun drawCard(ctx: Context, w: WeeklyReport, name: String): Bitmap {
     val dw = (W - 208f) / 7
     w.days.forEachIndexed { i, d ->
         val cx = 104f + dw * i + dw / 2; val y = 680f
-        cv.drawCircle(cx, y, 34f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (d.plays > 0) saffron else if (d.frozen) 0xFFD6ECFA.toInt() else 0xFFEADFD3.toInt() })
+        cv.drawCircle(cx, y, 34f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (d.plays > 0) saffron else if (d.frozen) 0xFFD6ECFA.toInt() else 0xFFC4CECB.toInt() })
         cv.drawText(if (d.plays > 0) "✓" else if (d.frozen) "❄" else DAY[i], cx, y + 10f, paint(if (d.plays > 0) 0xFFFFFFFF.toInt() else muted, 28f, align = Paint.Align.CENTER))
     }
 
@@ -316,6 +312,6 @@ private fun drawCard(ctx: Context, w: WeeklyReport, name: String): Bitmap {
         cv.drawText(label, 168f, y + 10f, paint(muted, 28f, Typeface.DEFAULT))
         cv.drawText(value, W - 104f, y + 12f, paint(ink, 34f, align = Paint.Align.RIGHT))
     }
-    cv.drawText("Train your bheja daily · Bheja Fry", W / 2, H - 40f, paint(0xFFFFFFFF.toInt(), 30f, align = Paint.Align.CENTER))
+    cv.drawText("Train your bheja daily · Bheja Fry", W / 2, H - 40f, paint(ink, 30f, align = Paint.Align.CENTER))
     return bmp
 }

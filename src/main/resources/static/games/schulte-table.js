@@ -42,7 +42,7 @@ const CSS = `
 .st-grid.enter { animation: st-enter .3s var(--bf-ease); }
 .st-tile { font-family: var(--bf-font-display); font-size: var(--st-fs, 24px); font-weight: 800; color: var(--bf-text); padding: 0;
   font-variant-numeric: tabular-nums; }
-.st-tile.b { color: var(--bf-primary); }
+.st-tile.b { color: var(--bf-primary-ink); }
 .st-tile.a2 { color: var(--bf-accent); }
 .st-tile.done { opacity: .28; box-shadow: none; background: var(--bf-surface-2); }
 .st-tile.hit { background: var(--bf-success-soft); color: var(--bf-success); }

@@ -31,24 +31,20 @@ export async function drawCard(w, name) {
   const W = 1080, H = 1350;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d');
-  const saffron = '#FF9200', ink = '#2B1B2F', muted = '#6E5E72', cream = '#FFF6EA';
+  const blue = '#1B3F8B', ink = '#15191B', muted = '#4F5A5C', panel = '#E3E8E6';
   const display = '"Baloo 2", system-ui, sans-serif', body = 'Inter, system-ui, sans-serif';
 
   // background
-  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#FFB347'); g.addColorStop(1, '#FF6B4A');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.globalAlpha = 0.12; ctx.fillStyle = '#fff';
-  for (const [x, y, r] of [[930, 120, 220], [120, 1240, 260], [980, 1180, 120]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
-  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#FFC72C'; ctx.fillRect(0, 0, W, H);
 
   // header
   const logo = await loadImage('/brand/symbol.png');
   if (logo) ctx.drawImage(logo, 72, 64, 96, 96);
-  ctx.fillStyle = '#fff'; ctx.font = `800 52px ${display}`; ctx.fillText('Bheja Fry', 186, 118);
+  ctx.fillStyle = ink; ctx.font = `800 52px ${display}`; ctx.fillText('Bheja Fry', 186, 118);
   ctx.font = `600 30px ${body}`; ctx.fillText(`Weekly report · ${range(w)}`, 188, 158);
 
   // white panel
-  roundRect(ctx, 56, 210, W - 112, H - 300, 48); ctx.fillStyle = cream; ctx.fill();
+  roundRect(ctx, 56, 210, W - 112, H - 300, 12); ctx.fillStyle = panel; ctx.fill();
   let y = 300;
   ctx.fillStyle = ink; ctx.font = `800 56px ${display}`;
   ctx.fillText(`${name || 'My'}${name ? "'s" : ''} week`, 104, y);
@@ -65,8 +61,8 @@ export async function drawCard(w, name) {
   const tw = (W - 208 - 40) / 3;
   tiles.forEach(([big, small], i) => {
     const x = 104 + i * (tw + 20);
-    roundRect(ctx, x, y, tw, 170, 28); ctx.fillStyle = '#fff'; ctx.fill();
-    ctx.fillStyle = saffron; ctx.font = `800 72px ${display}`; ctx.textAlign = 'center';
+    roundRect(ctx, x, y, tw, 170, 10); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.fillStyle = blue; ctx.font = `800 72px ${display}`; ctx.textAlign = 'center';
     ctx.fillText(big, x + tw / 2, y + 96);
     ctx.fillStyle = muted; ctx.font = `600 26px ${body}`; ctx.fillText(small, x + tw / 2, y + 140);
     ctx.textAlign = 'left';
@@ -78,7 +74,7 @@ export async function drawCard(w, name) {
   w.days.forEach((d, i) => {
     const cx = 104 + dw * i + dw / 2;
     ctx.beginPath(); ctx.arc(cx, y, 34, 0, Math.PI * 2);
-    ctx.fillStyle = d.plays ? saffron : d.frozen ? '#D6ECFA' : '#EADFD3'; ctx.fill();
+    ctx.fillStyle = d.plays ? blue : d.frozen ? '#D6ECFA' : '#C4CECB'; ctx.fill();
     ctx.fillStyle = d.plays ? '#fff' : muted; ctx.font = `800 28px ${display}`; ctx.textAlign = 'center';
     ctx.fillText(d.plays ? '✓' : d.frozen ? '❄' : DAY[i], cx, y + 10); ctx.textAlign = 'left';
   });
@@ -99,7 +95,7 @@ export async function drawCard(w, name) {
   });
 
   // footer
-  ctx.fillStyle = '#fff'; ctx.font = `700 30px ${body}`; ctx.textAlign = 'center';
+  ctx.fillStyle = ink; ctx.font = `700 30px ${body}`; ctx.textAlign = 'center';
   ctx.fillText('Train your bheja daily · Bheja Fry', W / 2, H - 40); ctx.textAlign = 'left';
   return c;
 }

@@ -10,19 +10,19 @@
 
 | | Free | Premium |
 |---|---|---|
-| Daily games | 3 picks a day ("today's thali"), each from a different category, weighted to your goals | All 30 games, unlimited |
+| Daily games | 3 picks a day ("today's line"), each from a different category, weighted to your goals | All 35 games, unlimited |
 | Mind Kitchen (thought record, breathing, grounding, focus sprint, thinking traps) | ✅ always | ✅ |
 | Brain Exercises (finger taps, fist and point, thumb and point, index and pinky, nose and ear) | ✅ always | ✅ |
 | Bheja Map (6-skill radar), tiers, coach insights | ✅ | ✅ |
 | Android offline play (after one login) | ✅ | ✅ |
 
-- **30 games in 6 categories:** Focus · Memory · Math · Language · Executive · Mind Kitchen
+- **35 games in 6 categories:** Focus · Memory · Math · Language · Executive · Mind Kitchen
 - **Brain Exercises tab:** 5 guided hand-coordination drills (30 seconds, follow the beat). Not a competition: no score, no levels, not in the daily picks or the Bheja Score.
 - **6 skills (radar):** Attention · Working Memory · Processing Speed · Mental Flexibility · Planning & Problem Solving · Verbal
 - **Adaptive difficulty:** each game has a level from 1 to 10. Accuracy of 85% or more moves you up a level; below 60% moves you down.
 - **ADHD-friendly Focus mode:** picks weighted toward attention, working memory and executive games, with short sprints and instant feedback.
 - **Streak freeze:** one missed day per Monday–Sunday week never breaks your streak. Frozen days show as ❄️ and don't add to the count.
-- **Reminders (Android):** "Today's thali is ready" at your chosen time, an evening streak nudge, and a Sunday-evening weekly report, all with quiet hours. They are local notifications, so no Firebase is needed and they work offline. Settings sync with the web app's Profile page. The web app has no background push, since that needs HTTPS hosting.
+- **Reminders (Android):** "Your train is ready" at your chosen time, an evening streak nudge, and a Sunday-evening weekly report, all with quiet hours. They are local notifications, so no Firebase is needed and they work offline. Settings sync with the web app's Profile page. The web app has no background push, since that needs HTTPS hosting.
 - **Weekly report:** a Monday–Sunday summary of minutes trained, days trained, skill changes, best game, personal bests and streak, plus a shareable 1080×1350 card (web: share or download; Android: share sheet). It is ready every Sunday.
 - **Daily puzzle:** one game a day that's the same for everyone (same content, level 5), free for all, with a leaderboard (top 10, your rank and "you beat X%") and a share button. Only the first try is ranked; replays are practice.
 - **Spaced repetition (English games):** proverbs, sentences and synonyms you miss come back the next day, then after 3, 7 and 16 days until mastered. Home shows what's due to revise; works offline on Android.
@@ -50,7 +50,7 @@ Last login is recorded on every sign-in (email, Google, phone), and last active 
 | Auth | Stateless JWT (jjwt 0.12), BCrypt passwords, login throttling |
 | Payments | Stripe Checkout (web), Google Play Billing verification via the Android Publisher API (Android), dev "fake purchase" mode |
 | Web UI | Plain HTML/CSS/ES modules, no build step; SVG charts; Baloo 2 + Inter fonts |
-| Games | 30 ES-module games run by one shared host page (`play.html`) and a small game kit (keypad, keyboard, sounds, seeded RNG) |
+| Games | 35 ES-module games run by one shared host page (`play.html`) and a small game kit (keypad, keyboard, sounds, seeded RNG) |
 | Android | Kotlin 1.9, Jetpack Compose (Material 3), Navigation, Retrofit + OkHttp + kotlinx.serialization, EncryptedSharedPreferences, Play Billing 6, WebView + WebViewAssetLoader (bundled games, offline) |
 | Ops | Docker + Docker Compose (multi-stage build, non-root runtime user) |
 | QA | JUnit/Spring MockMvc tests, a 126-check API suite (`qa/api_qa.py`), a browser smoke test of every game |
@@ -84,7 +84,7 @@ flowchart LR
             SEC["JWT filter<br/>+ login throttle"]
             API["REST controllers<br/>auth · me · games · daily · play<br/>sync · stats · journal · billing"]
             SVC["Services<br/>DailyService (picks) · PlayService (levels, sync)<br/>StatsService (Bheja Map) · BillingService · JournalService"]
-            CAT["GameCatalog<br/>30 games, skills, score scales"]
+            CAT["GameCatalog<br/>35 games, skills, score scales"]
             STATIC["Static files<br/>web app + games"]
             SEC --> API --> SVC --> CAT
         end

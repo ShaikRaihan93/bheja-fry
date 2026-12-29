@@ -20,7 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,7 +28,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bhejafry.app.data.Game
 import com.bhejafry.app.ui.components.ErrorState
-import com.bhejafry.app.ui.components.GAME_GLYPH
+import com.bhejafry.app.ui.components.GameThumb
+import com.bhejafry.app.ui.components.Category
 import com.bhejafry.app.ui.components.LoadingState
 import com.bhejafry.app.ui.components.OnResume
 import com.bhejafry.app.ui.nav.appViewModel
@@ -53,7 +54,7 @@ fun ExercisesScreen(onPlay: (String) -> Unit) {
         ) {
             item(span = { GridItemSpan(2) }) {
                 Column(Modifier.padding(bottom = 4.dp)) {
-                    Text("Brain Exercises 🙌", style = MaterialTheme.typography.headlineLarge)
+                    Text("Brain Exercises", style = MaterialTheme.typography.headlineLarge)
                     Text(
                         "Quick hand-coordination drills to do away from the screen. 30 seconds each. No scores, no levels, just practice.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -77,14 +78,14 @@ fun ExercisesScreen(onPlay: (String) -> Unit) {
 @Composable
 private fun ExerciseCard(game: Game, onClick: () -> Unit) {
     val c = Bheja.colors.move
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
         Column {
             Box(
                 Modifier.fillMaxWidth().height(96.dp)
-                    .background(Brush.radialGradient(listOf(c.copy(alpha = 0.55f), c), radius = 420f)),
+                    .background(Color(0xFFF3D7DB)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(GAME_GLYPH[game.id] ?: "🙌", fontSize = 48.sp)
+                GameThumb(game.id, Category.MOVE.icon, c, Bheja.colors.moveSoft, size = 96.dp)
                 if (game.playedToday) {
                     Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface,
                         modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {

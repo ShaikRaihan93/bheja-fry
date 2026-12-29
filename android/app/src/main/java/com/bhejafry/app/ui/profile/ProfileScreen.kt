@@ -58,13 +58,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bhejafry.app.BuildConfig
+import com.bhejafry.app.ui.theme.Ink
 import com.bhejafry.app.container
 import com.bhejafry.app.data.AuthState
 import com.bhejafry.app.ui.components.Category
 import com.bhejafry.app.ui.components.WellbeingNote
 import com.bhejafry.app.ui.theme.Bheja
-import com.bhejafry.app.ui.theme.Saffron
-import com.bhejafry.app.ui.theme.saffronText
+import com.bhejafry.app.ui.theme.Signal
+import com.bhejafry.app.ui.theme.linkText
 import kotlinx.coroutines.launch
 
 @Composable
@@ -89,10 +90,10 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
         Text("Profile", style = MaterialTheme.typography.headlineLarge)
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(64.dp).clip(CircleShape).background(Saffron), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(64.dp).clip(CircleShape).background(Signal), contentAlignment = Alignment.Center) {
                 Text(
                     user.name.trim().firstOrNull()?.uppercase() ?: "B",
-                    style = MaterialTheme.typography.headlineMedium, color = com.bhejafry.app.ui.theme.Aubergine,
+                    style = MaterialTheme.typography.headlineMedium, color = com.bhejafry.app.ui.theme.Ink,
                 )
             }
             Spacer(Modifier.width(14.dp))
@@ -115,7 +116,7 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
                 Icon(Icons.Rounded.WorkspacePremium, null, tint = if (user.premium) Bheja.colors.gold else MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(if (user.premium) "Premium: full buffet" else "Free: today's thali", style = MaterialTheme.typography.titleMedium)
+                    Text(if (user.premium) "Premium: first class" else "Free plan", style = MaterialTheme.typography.titleMedium)
                     Text(
                         when {
                             user.premium && user.premiumUntil != null -> "Active until ${user.premiumUntil.take(10)}"
@@ -125,7 +126,7 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (!user.premium) Text("Upgrade", style = MaterialTheme.typography.labelLarge, color = saffronText())
+                if (!user.premium) Text("Upgrade", style = MaterialTheme.typography.labelLarge, color = linkText())
             }
         }
 
@@ -133,7 +134,7 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
         Group {
             SettingRow(Icons.Rounded.Edit, "Name", subtitle = user.name.ifBlank { "Not set" }, onClick = if (offline) null else ({ editName = true })) {
                 if (offline) Text("Needs internet", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else Text("Edit", style = MaterialTheme.typography.labelLarge, color = saffronText())
+                else Text("Edit", style = MaterialTheme.typography.labelLarge, color = linkText())
             }
             SettingRow(Icons.Rounded.Key, "Sign-in methods", subtitle = authMethodsLabel(user.authMethods)) { }
         }
@@ -156,13 +157,13 @@ fun ProfileScreen(onPremium: () -> Unit, onEditGoals: () -> Unit) {
                         adhdSaving = true
                         scope.launch { c.repository.setGoals(user.goals, on); adhdSaving = false }
                     },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Saffron),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Signal),
                     // TalkBack reads the setting name with the switch's role and on/off state
                     modifier = Modifier.semantics { contentDescription = "ADHD-friendly Focus mode" },
                 )
             }
             SettingRow(Icons.Rounded.VolumeUp, "Game sounds") {
-                Switch(checked = sound, onCheckedChange = c.settings::setSoundOn, colors = SwitchDefaults.colors(checkedTrackColor = Saffron),
+                Switch(checked = sound, onCheckedChange = c.settings::setSoundOn, colors = SwitchDefaults.colors(checkedTrackColor = Signal),
                     modifier = Modifier.semantics { contentDescription = "Game sounds" })
             }
         }
@@ -284,8 +285,8 @@ private fun SettingRow(
 ) {
     val rowContent: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(Bheja.colors.primarySoft), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = Saffron, modifier = Modifier.size(20.dp))
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)).background(Bheja.colors.primarySoft), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = linkText(), modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
