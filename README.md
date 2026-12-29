@@ -10,7 +10,7 @@
 
 | | Free | Premium |
 |---|---|---|
-| Daily games | 3 picks a day ("today's line"), each from a different category, weighted to your goals | All 35 games, unlimited |
+| Daily games | 3 picks a day ("today's thali"), each from a different category, weighted to your goals | All 35 games, unlimited |
 | Mind Kitchen (thought record, breathing, grounding, focus sprint, thinking traps) | ✅ always | ✅ |
 | Brain Exercises (finger taps, fist and point, thumb and point, index and pinky, nose and ear) | ✅ always | ✅ |
 | Bheja Map (6-skill radar), tiers, coach insights | ✅ | ✅ |
@@ -22,7 +22,7 @@
 - **Adaptive difficulty:** each game has a level from 1 to 10. Accuracy of 85% or more moves you up a level; below 60% moves you down.
 - **ADHD-friendly Focus mode:** picks weighted toward attention, working memory and executive games, with short sprints and instant feedback.
 - **Streak freeze:** one missed day per Monday–Sunday week never breaks your streak. Frozen days show as ❄️ and don't add to the count.
-- **Reminders (Android):** "Your train is ready" at your chosen time, an evening streak nudge, and a Sunday-evening weekly report, all with quiet hours. They are local notifications, so no Firebase is needed and they work offline. Settings sync with the web app's Profile page. The web app has no background push, since that needs HTTPS hosting.
+- **Reminders (Android):** "Today's thali is ready" at your chosen time, an evening streak nudge, and a Sunday-evening weekly report, all with quiet hours. They are local notifications, so no Firebase is needed and they work offline. Settings sync with the web app's Profile page. The web app has no background push, since that needs HTTPS hosting.
 - **Weekly report:** a Monday–Sunday summary of minutes trained, days trained, skill changes, best game, personal bests and streak, plus a shareable 1080×1350 card (web: share or download; Android: share sheet). It is ready every Sunday.
 - **Daily puzzle:** one game a day that's the same for everyone (same content, level 5), free for all, with a leaderboard (top 10, your rank and "you beat X%") and a share button. Only the first try is ranked; replays are practice.
 - **Spaced repetition (English games):** proverbs, sentences and synonyms you miss come back the next day, then after 3, 7 and 16 days until mastered. Home shows what's due to revise; works offline on Android.

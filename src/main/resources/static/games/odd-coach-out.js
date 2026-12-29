@@ -2,16 +2,19 @@ import { el, sfx, flash, floatText, createClock } from '../js/game-kit.js';
 import { GROUPS } from './data/odd-coach-out.js';
 
 const CSS = `
-.oc { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 16px; max-width: 460px; width: 100%; margin: 0 auto; }
-.oc h2 { margin: 0; text-align: center; font: 800 24px/1.2 var(--bf-font-display); }
-.oc-train { display: grid; gap: 10px; position: relative; }
-.oc-coach { min-height: 66px; border: 0; border-radius: 8px 8px 3px 3px; background: #1B3F8B; color: #fff; font: 800 clamp(20px, 6vw, 25px) var(--bf-font-display); cursor: pointer;
-  border-top: 7px solid #C9D4EA; border-bottom: 5px solid #11285A; animation: oc-in .28s ease-out backwards; }
-.oc-coach:nth-child(2) { animation-delay: .04s; } .oc-coach:nth-child(3) { animation-delay: .08s; } .oc-coach:nth-child(4) { animation-delay: .12s; }
-.oc-coach:active { filter: brightness(1.15); }
-.oc-coach.good { background: #0F7A41; border-bottom-color: #084625; } .oc-coach.bad { background: #B3261E; border-bottom-color: #6E130D; }
-@keyframes oc-in { from { transform: translateX(-60px); opacity: 0; } }
-.oc-why { min-height: 48px; margin: 0; text-align: center; font-size: 16px; color: var(--bf-text-muted); }
+.oc { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; max-width: 480px; width: 100%; margin: 0 auto; }
+.oc h2 { margin: 0; text-align: center; font: 800 26px/1.2 var(--bf-font-display); }
+.oc-yard { border-radius: 22px; padding: 14px 16px 20px; background: #9ADCF3; display: grid; justify-items: center; }
+.oc-loco { font-size: 58px; line-height: 1; margin-bottom: -4px; animation: oc-puff .9s infinite alternate ease-in-out; } @keyframes oc-puff { to { transform: translateY(-3px); } }
+.oc-train { display: grid; gap: 18px; position: relative; width: 100%; }
+.oc-coach { min-height: 64px; border: 0; border-radius: 16px 16px 8px 8px; color: #fff; font: 800 clamp(22px, 6vw, 27px) var(--bf-font-display); cursor: pointer; position: relative;
+  box-shadow: inset 0 9px 0 #ffffff59, inset 0 -7px 0 #0000002e; animation: oc-in .32s var(--bf-ease) backwards; }
+.oc-coach::after { content: ""; position: absolute; left: 22px; right: 22px; bottom: -10px; height: 17px; background: radial-gradient(circle 8px at 9px 50%, #2B2B33 96%, transparent), radial-gradient(circle 8px at 32px 50%, #2B2B33 96%, transparent), radial-gradient(circle 8px at calc(100% - 9px) 50%, #2B2B33 96%, transparent), radial-gradient(circle 8px at calc(100% - 32px) 50%, #2B2B33 96%, transparent); }
+.oc-coach:nth-child(1) { background: #DB2777; } .oc-coach:nth-child(2) { background: #7C3AED; animation-delay: .05s; } .oc-coach:nth-child(3) { background: #C2540A; animation-delay: .1s; } .oc-coach:nth-child(4) { background: #1D5FD1; animation-delay: .15s; }
+.oc-coach:hover { filter: brightness(1.08); } .oc-coach:active { transform: scale(.97); }
+.oc-coach.good { background: #0E8A45; transform: translateX(22px) rotate(1.5deg); transition: transform .25s; } .oc-coach.bad { background: #55444F; }
+@keyframes oc-in { from { transform: translateX(-90px); opacity: 0; } }
+.oc-why { min-height: 48px; margin: 0; text-align: center; font-size: 16px; color: var(--bf-text); }
 `;
 
 export default {
@@ -33,7 +36,7 @@ export default {
     let score = 0, right = 0, wrong = 0, run = 0, busy = false, over = false, odd = -1, bag = [];
 
     const train = el('div', { class: 'oc-train' }), why = el('p', { class: 'oc-why', 'aria-live': 'polite' });
-    root.append(el('style', {}, CSS), el('div', { class: 'oc' }, el('h2', {}, 'Which one does not belong?'), train, why));
+    root.append(el('style', {}, CSS), el('div', { class: 'oc' }, el('h2', {}, 'Which one does not belong?'), el('div', { class: 'oc-yard' }, el('div', { class: 'oc-loco', 'aria-hidden': 'true' }, '🚂'), train), why));
 
     function next() {
       if (over) return;

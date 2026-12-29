@@ -290,8 +290,8 @@ class StatsService {
     }
 
     private static String weeklyHeadline(int plays, int days, int change) {
-        if (plays == 0) return 'A quiet week. Your next train is ready whenever you are.'
-        if (days >= 7) return 'Seven days out of seven. Every stop, every day!'
+        if (plays == 0) return 'A quiet week. Your thali is waiting whenever you are.'
+        if (days >= 7) return 'Seven days out of seven. Full thali, full marks!'
         if (change >= 20) return 'Your Bheja Score climbed this week. Shabash!'
         if (days >= 5) return "${days} days of training this week. That's a habit!".toString()
         if (days >= 3) return "${days} days of practice. Small and steady wins.".toString()

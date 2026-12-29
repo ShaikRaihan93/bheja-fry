@@ -153,7 +153,7 @@ class BillingManager(
         when (result.responseCode) {
             BillingClient.BillingResponseCode.OK -> purchases.orEmpty().forEach { p -> scope.launch { handlePurchase(p) } }
             BillingClient.BillingResponseCode.USER_CANCELED ->
-                _state.update { it.copy(message = "No worries. Premium is here whenever you want it.") }
+                _state.update { it.copy(message = "No worries, the buffet will wait for you.") }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> scope.launch { restorePurchases() }
             else -> _state.update { it.copy(error = "Purchase failed: ${result.debugMessage.ifBlank { "code ${result.responseCode}" }}") }
         }
@@ -182,7 +182,7 @@ class BillingManager(
                     }
                 }
                 _state.update {
-                    it.copy(busy = false, message = if (user.premium) "Welcome to first class!" else "Purchase received; premium will activate shortly.")
+                    it.copy(busy = false, message = if (user.premium) "Full buffet unlocked. Khao, khelo, jeeto!" else "Purchase received; premium will activate shortly.")
                 }
             }
             .onFailure { e ->

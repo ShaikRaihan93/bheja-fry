@@ -43,14 +43,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.bhejafry.app.data.Repository
-import com.bhejafry.app.ui.theme.linkText
 import com.bhejafry.app.data.Session
 import com.bhejafry.app.ui.components.BigButton
 import com.bhejafry.app.ui.components.Category
 import com.bhejafry.app.ui.components.IconBadge
 import com.bhejafry.app.ui.nav.appViewModel
 import com.bhejafry.app.ui.theme.Bheja
-import com.bhejafry.app.ui.theme.Signal
+import com.bhejafry.app.ui.theme.Saffron
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -122,7 +121,7 @@ fun GoalsScreen(editing: Boolean, onDone: () -> Unit, onBack: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Pick 1 to 5 skills. Your daily line will lean towards them.",
+                "Pick 1 to 5 skills. Your daily thali will lean towards them.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -149,11 +148,11 @@ fun GoalsScreen(editing: Boolean, onDone: () -> Unit, onBack: () -> Unit) {
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, if (s.adhdMode) Signal else MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(1.dp, if (s.adhdMode) Saffron else MaterialTheme.colorScheme.outlineVariant),
                 onClick = { vm.setAdhd(!s.adhdMode) },
             ) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconBadge(Icons.Rounded.Bolt, linkText(), Bheja.colors.primarySoft)
+                    IconBadge(Icons.Rounded.Bolt, Saffron, Bheja.colors.primarySoft)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("ADHD-friendly Focus mode", style = MaterialTheme.typography.titleMedium)
@@ -166,7 +165,7 @@ fun GoalsScreen(editing: Boolean, onDone: () -> Unit, onBack: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Switch(
                         checked = s.adhdMode, onCheckedChange = vm::setAdhd,
-                        colors = SwitchDefaults.colors(checkedTrackColor = Signal),
+                        colors = SwitchDefaults.colors(checkedTrackColor = Saffron),
                     )
                 }
             }
@@ -180,7 +179,7 @@ fun GoalsScreen(editing: Boolean, onDone: () -> Unit, onBack: () -> Unit) {
                 text = when {
                     s.selected.isEmpty() -> "Pick at least one"
                     editing -> "Save goals"
-                    else -> "Start my journey (${s.selected.size})"
+                    else -> "Serve my thali (${s.selected.size})"
                 },
                 onClick = vm::save,
                 enabled = s.selected.isNotEmpty(),

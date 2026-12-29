@@ -155,9 +155,10 @@ function fatal(msg) {
 function locked(data) {
   const premium = () => { if (bridge?.openPremium) bridge.openPremium(); else location.href = '/#/premium'; };
   showScreen(
-    el('h1', {}, 'Not on today’s line'),
+    el('div', { style: { fontSize: '56px' } }, '🔒'),
+    el('h1', {}, 'Not on today’s thali'),
     el('p', {}, data?.message || 'This game isn’t one of your 3 free games today.'),
-    el('p', {}, 'Go Premium to play every game, every day.'),
+    el('p', {}, 'Go Premium to unlock the full buffet: every game, every day.'),
     el('div', { class: 'btn-row', style: { marginTop: '24px' } },
       el('button', { class: 'bf-btn secondary', onclick: exit }, 'Back'),
       el('button', { class: 'bf-btn gold', onclick: premium }, 'Go Premium')),
@@ -168,12 +169,12 @@ function intro() {
   const howTo = mod.howTo || [];
   const pz = session.puzzle;
   showScreen(
-    el('span', { class: 'chip' }, pz ? `Daily Puzzle #${pz.number}` : (CATEGORY_LABEL[game.category] || game.category)),
+    el('span', { class: 'chip' }, pz ? `🧩 Daily Puzzle #${pz.number}` : (CATEGORY_LABEL[game.category] || game.category)),
     el('h1', {}, game.name),
     mod.unscored ? null : el('div', { class: 'level-pill' }, `Level ${session.level}`, levelDots(session.level)),
     pz ? el('p', { class: 'review-note' }, pz.counts ? 'Everyone gets the same puzzle today. Your first try goes on the leaderboard.'
       : 'You’ve already played today’s puzzle. This one is just for practice; your rank stays the same.') : null,
-    !pz && session.review?.length ? el('p', { class: 'review-note' }, `${session.review.length} item${session.review.length === 1 ? '' : 's'} you missed before will come back in this game.`) : null,
+    !pz && session.review?.length ? el('p', { class: 'review-note' }, `🔁 ${session.review.length} item${session.review.length === 1 ? '' : 's'} you missed before will come back in this game.`) : null,
     el('ol', { class: 'howto' }, howTo.map((t, i) => el('li', {}, el('span', {}, i + 1), el('div', {}, t)))),
     el('button', { class: 'bf-btn', style: { minWidth: '220px' }, onclick: countdown }, 'Let’s go'),
   );
@@ -258,7 +259,7 @@ async function onFinish(root, result) {
 function results(out) {
   const lvl = out.levelAfter > out.levelBefore ? 'Level up!' : out.levelAfter < out.levelBefore ? 'Level eased' : 'Level';
   if (out.levelAfter > out.levelBefore) sfx.levelUp();
-  const msgs = out.accuracy >= 0.9 ? ['Bheja on fire!', 'Dimaag ki batti jal gayi!', 'Sharp as masala!']
+  const msgs = out.accuracy >= 0.9 ? ['Bheja on fire! 🔥', 'Dimaag ki batti jal gayi!', 'Sharp as masala!']
     : out.accuracy >= 0.7 ? ['Nicely fried!', 'Good tadka!', 'Solid workout!'] : ['Warm-up done!', 'Practice makes paratha perfect.', 'Keep frying, it gets crispy!'];
   const nextBtn = out.nextGameId
     ? el('button', { class: 'bf-btn', onclick: () => { location.href = `/play.html?game=${out.nextGameId}${location.hash}`; } }, 'Next game')
@@ -273,9 +274,9 @@ function results(out) {
       el('div', {}, el('b', {}, (out.best ?? out.score).toLocaleString()), el('small', {}, 'Best')),
       el('div', {}, el('b', {}, out.levelAfter), el('small', {}, lvl))),
     out.puzzle ? puzzleBox(out.puzzle) : null,
-    out.daily && !out.puzzle ? el('p', {}, out.daily.done >= out.daily.total ? 'You’ve reached Fried Junction. All of today’s stops are done!' : `${out.daily.done} of ${out.daily.total} stops done today`) : null,
+    out.daily && !out.puzzle ? el('p', {}, `Today’s thali: ${out.daily.done} / ${out.daily.total} done`) : null,
     reviewNote(out.review),
-    out.offline ? el('p', { style: { fontSize: '13px' } }, 'Saved on your phone. It syncs when you’re back online.') : null,
+    out.offline ? el('p', { style: { fontSize: '13px' } }, '📴 Saved on your phone. It syncs when you’re back online.') : null,
     out.error ? el('p', { style: { color: 'var(--bf-danger)' } }, out.error) : null,
     el('div', { class: 'btn-row' },
       el('button', { class: 'bf-btn secondary', onclick: () => location.reload() }, 'Play again'),
@@ -289,7 +290,7 @@ function reviewNote(r) {
   if (r.missed) bits.push(`${r.missed} missed item${r.missed === 1 ? '' : 's'} will come back tomorrow`);
   if (r.cleared) bits.push(`${r.cleared} review item${r.cleared === 1 ? '' : 's'} cleared`);
   if (r.mastered) bits.push(`${r.mastered} mastered for good`);
-  return el('p', { class: 'review-note' }, bits.join(' · ') + '.');
+  return el('p', { class: 'review-note' }, '🔁 ' + bits.join(' · ') + '.');
 }
 
 function puzzleBox(p) {
@@ -312,6 +313,7 @@ function puzzleBox(p) {
 function calmResults(result, out) {
   showScreen(
     el('span', { class: 'chip' }, game.name),
+    el('div', { style: { fontSize: '64px', margin: '8px 0' } }, game.category === 'MOVE' ? '🙌' : '🌿'),
     el('h1', {}, result.title || 'Nicely done'),
     el('p', { style: { maxWidth: '420px' } }, result.summary || 'Small steps count. Come back whenever you need a moment.'),
     out.error ? el('p', { style: { color: 'var(--bf-danger)' } }, out.error) : null,

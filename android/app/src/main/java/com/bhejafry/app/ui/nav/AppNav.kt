@@ -33,9 +33,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.bhejafry.app.container
-import com.bhejafry.app.ui.components.StationSign
-import com.bhejafry.app.ui.theme.Ink
-import com.bhejafry.app.ui.theme.Signal
 import com.bhejafry.app.data.AuthState
 import com.bhejafry.app.ui.auth.AuthScreen
 import com.bhejafry.app.ui.auth.GoalsScreen
@@ -99,11 +96,10 @@ fun BhejaRoot() {
         c.pendingOpen.value = null
     }
 
-    NavHost(navController = nav, startDestination = Routes.ARCADE) {
+    NavHost(navController = nav, startDestination = Routes.SPLASH) {
         composable(Routes.ARCADE) {
             com.bhejafry.app.ui.play.ArcadeScreen(onAccount = {
-                val dest = if (c.session.state.value is AuthState.LoggedIn) Routes.MAIN else Routes.AUTH
-                nav.navigate(dest) { launchSingleTop = true }
+                nav.popBackStack(Routes.AUTH, inclusive = false)   // guests come here from the sign-in screen
             })
         }
         composable(Routes.SPLASH) {
@@ -125,6 +121,7 @@ fun BhejaRoot() {
                     }
                 },
                 onPhone = { nav.navigate(Routes.PHONE) },
+                onArcade = { nav.navigate(Routes.ARCADE) { launchSingleTop = true } },
             )
         }
         composable(Routes.PHONE) {
@@ -185,7 +182,7 @@ fun BhejaRoot() {
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     ARCADE("arcade", "Arcade", Icons.Rounded.SportsEsports),
-    HOME("home", "Today", Icons.Rounded.Home),
+    HOME("home", "Home", Icons.Rounded.Home),
     GAMES("games", "Games", Icons.Rounded.SportsEsports),
     STATS("stats", "Stats", Icons.Rounded.BarChart),
     EXERCISES("exercises", "Exercises", Icons.Rounded.PanTool),
@@ -208,11 +205,11 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
                         selected = route.startsWith(tab.route),
                         onClick = { tabs.goTo(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) },
+                        label = { Text(tab.label, maxLines = 1, softWrap = false) },
                         colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = Ink,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            indicatorColor = Signal,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                         ),
                     )
                 }
@@ -220,7 +217,6 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
         },
     ) { padding ->
       Column(Modifier.padding(padding)) {
-        if (!route.startsWith(Tab.ARCADE.route)) StationSign(onProfile = { tabs.goTo(Tab.PROFILE.route) })
         AnimatedVisibility(visible = offline) { OfflineBanner() }
         NavHost(tabs, startDestination = Tab.HOME.route, modifier = Modifier.weight(1f)) {
             composable(Tab.ARCADE.route) {

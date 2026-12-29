@@ -77,7 +77,7 @@ import com.bhejafry.app.ui.components.BrandMark
 import com.bhejafry.app.ui.nav.appViewModel
 
 @Composable
-fun AuthScreen(onAuthenticated: (User) -> Unit, onPhone: () -> Unit) {
+fun AuthScreen(onAuthenticated: (User) -> Unit, onPhone: () -> Unit, onArcade: () -> Unit) {
     val vm = appViewModel { AuthViewModel(it.repository) }
     val s by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -138,7 +138,7 @@ fun AuthScreen(onAuthenticated: (User) -> Unit, onPhone: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                if (s.registerMode) "Create an account to start today's line." else "Log in and hop back on.",
+                if (s.registerMode) "Create an account to start today's thali." else "Log in and get that bheja sizzling.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -180,7 +180,7 @@ fun AuthScreen(onAuthenticated: (User) -> Unit, onPhone: () -> Unit) {
                 Surface(
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(14.dp),
                 ) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
@@ -226,13 +226,15 @@ fun AuthScreen(onAuthenticated: (User) -> Unit, onPhone: () -> Unit) {
                     onClick = onPhone,
                     enabled = !s.loading && !s.googleLoading,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = RoundedCornerShape(6.dp),
+                    shape = RoundedCornerShape(50),
                 ) {
                     Icon(Icons.Rounded.PhoneAndroid, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(10.dp))
                     Text("Continue with phone", style = MaterialTheme.typography.labelLarge)
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = onArcade, enabled = !s.loading) { Text("Play the Arcade without an account", fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -253,7 +255,7 @@ private fun GoogleButton(onClick: () -> Unit, loading: Boolean, enabled: Boolean
         onClick = onClick,
         enabled = enabled && !loading,
         modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(50),
         color = Color.White,
         border = BorderStroke(1.dp, Color(0xFF747775)),
     ) {
@@ -298,7 +300,7 @@ private fun Field(
         keyboardActions = actions,
         visualTransformation = visual,
         trailingIcon = trailing,
-        shape = RoundedCornerShape(6.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
             unfocusedContainerColor = MaterialTheme.colorScheme.surface,

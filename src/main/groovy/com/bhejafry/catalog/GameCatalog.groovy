@@ -59,11 +59,6 @@ class GameCatalog {
         m('nose-ear', 'Nose and Ear', 'Hold your nose and the opposite ear, clap, then switch hands.'),
     ].asImmutable()
 
-    /** Shown with a "New" tag. Update this when the next batch lands. */
-    static final Set<String> NEW_IDS = ['ticket-checker', 'platform-change', 'exact-change', 'odd-coach-out', 'shunting-yard'] as Set<String>
-
-    static boolean isNew(String id) { id in NEW_IDS }
-
     private final Map<String, GameDef> byId = games.collectEntries { [it.id, it] }
 
     GameDef find(String id) { byId[id] }

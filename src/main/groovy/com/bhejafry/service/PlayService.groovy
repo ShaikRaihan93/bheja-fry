@@ -52,7 +52,7 @@ class PlayService {
         if (puzzle) return startPuzzle(user, g, today)
         List<String> picks = daily.picks(user, today)
         if (!daily.isUnlocked(user, g, picks)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, 'LOCKED', "${g.name} isn't on today's line. Go Premium to play every game, every day.")
+            throw new ApiException(HttpStatus.FORBIDDEN, 'LOCKED', "${g.name} isn't on today's thali. Go Premium to play every game, every day.")
         }
         GameProgress p = progressRepo.findByUserIdAndGameId(userId, gameId).orElse(null)
         PlaySession s = sessions.save(new PlaySession(

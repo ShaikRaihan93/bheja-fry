@@ -54,14 +54,13 @@ import androidx.compose.ui.unit.sp
 import com.bhejafry.app.R
 import com.bhejafry.app.data.Tiers
 import com.bhejafry.app.ui.theme.Bheja
-import com.bhejafry.app.ui.theme.Ink
-import com.bhejafry.app.ui.theme.Signal
-import com.bhejafry.app.ui.theme.linkText
+import com.bhejafry.app.ui.theme.Saffron
+import com.bhejafry.app.ui.theme.saffronText
 
-/** The app mark: brain in a pan (same art as the launcher icon). */
+/** The app mark: brain in a kadhai on a saffron disc (same art as the launcher icon). */
 @Composable
 fun BrandMark(size: Dp = 96.dp, modifier: Modifier = Modifier) {
-    // Brand kit v1 mascot: the thinking brain in a pan (transparent PNG)
+    // Brand kit v1 mascot: the thinking brain in a saffron kadhai (transparent PNG)
     Image(
         painter = painterResource(R.drawable.brand_symbol),
         contentDescription = "Bheja Fry",
@@ -97,13 +96,13 @@ fun StreakChip(streak: Int, modifier: Modifier = Modifier, frozen: Boolean = fal
     val lit = streak > 0
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(50),
         color = if (lit) Bheja.colors.primarySoft else MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Rounded.LocalFireDepartment, contentDescription = "Streak",
-                tint = if (lit) linkText() else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (lit) Saffron else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(Modifier.width(4.dp))
@@ -119,7 +118,7 @@ fun IconBadge(icon: ImageVector, color: Color, background: Color, size: Dp = 44.
     Box(
         modifier
             .size(size)
-            .clip(RoundedCornerShape(5.dp))
+            .clip(RoundedCornerShape(size * 0.32f))
             .background(background),
         contentAlignment = Alignment.Center,
     ) {
@@ -141,9 +140,9 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, subtitle: String
 }
 
 @Composable
-fun TierPill(tier: String?, score: Int, modifier: Modifier = Modifier, color: Color = linkText()) {
+fun TierPill(tier: String?, score: Int, modifier: Modifier = Modifier, color: Color = Saffron) {
     val name = tier ?: Tiers.forScore(score)
-    Surface(modifier = modifier, shape = RoundedCornerShape(4.dp), color = color.copy(alpha = 0.14f)) {
+    Surface(modifier = modifier, shape = RoundedCornerShape(50), color = color.copy(alpha = 0.14f)) {
         Text(
             name,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
@@ -158,10 +157,10 @@ fun TierPill(tier: String?, score: Int, modifier: Modifier = Modifier, color: Co
 fun InsightCard(text: String, modifier: Modifier = Modifier) {
     Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = Bheja.colors.primarySoft) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Rounded.AutoAwesome, linkText(), MaterialTheme.colorScheme.surface, size = 36.dp)
+            IconBadge(Icons.Rounded.AutoAwesome, Saffron, MaterialTheme.colorScheme.surface, size = 36.dp)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text("Coach says", style = MaterialTheme.typography.labelSmall, color = linkText())
+                Text("Coach ka gyaan", style = MaterialTheme.typography.labelSmall, color = saffronText())
                 Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             }
         }
@@ -183,9 +182,9 @@ fun WellbeingNote(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun LoadingState(modifier: Modifier = Modifier, text: String = "Getting your train ready...") {
+fun LoadingState(modifier: Modifier = Modifier, text: String = "Heating the kadhai...") {
     Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        CircularProgressIndicator(color = linkText())
+        CircularProgressIndicator(color = Saffron)
         Spacer(Modifier.height(12.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -200,7 +199,7 @@ fun ErrorState(message: String, onRetry: () -> Unit, modifier: Modifier = Modifi
     ) {
         Icon(Icons.Rounded.CloudOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
         Spacer(Modifier.height(12.dp))
-        Text("Signal lost", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text("Arre! Bheja fry ho gaya", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(16.dp))
@@ -215,14 +214,14 @@ fun BigButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
-    container: Color = Signal,
-    content: Color = Ink,
+    container: Color = MaterialTheme.colorScheme.primary,
+    content: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
         modifier = modifier.fillMaxWidth().height(56.dp),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
     ) {
         if (loading) {
@@ -247,53 +246,31 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
     }
 }
 
-/** Printed preview of each game, rendered from the web app's js/specimens.js. */
-val GAME_ART: Map<String, Int> = mapOf(
-    "stroop-rush" to R.drawable.game_stroop_rush,
-    "schulte-table" to R.drawable.game_schulte_table,
-    "signal-hunt" to R.drawable.game_signal_hunt,
-    "dot-flash" to R.drawable.game_dot_flash,
-    "ticket-checker" to R.drawable.game_ticket_checker,
-    "memory-palace" to R.drawable.game_memory_palace,
-    "running-total" to R.drawable.game_running_total,
-    "pattern-recall" to R.drawable.game_pattern_recall,
-    "platform-change" to R.drawable.game_platform_change,
-    "number-rush" to R.drawable.game_number_rush,
-    "make-24" to R.drawable.game_make_24,
-    "target-number" to R.drawable.game_target_number,
-    "true-false-blitz" to R.drawable.game_true_false_blitz,
-    "sequence-sleuth" to R.drawable.game_sequence_sleuth,
-    "estimate-it" to R.drawable.game_estimate_it,
-    "fraction-line" to R.drawable.game_fraction_line,
-    "exact-change" to R.drawable.game_exact_change,
-    "proverb-puzzle" to R.drawable.game_proverb_puzzle,
-    "fill-the-blank" to R.drawable.game_fill_the_blank,
-    "word-forge" to R.drawable.game_word_forge,
-    "mini-crossword" to R.drawable.game_mini_crossword,
-    "hangman" to R.drawable.game_hangman,
-    "synonym-snap" to R.drawable.game_synonym_snap,
-    "odd-coach-out" to R.drawable.game_odd_coach_out,
-    "dual-n-back" to R.drawable.game_dual_n_back,
-    "tower-tadka" to R.drawable.game_tower_tadka,
-    "rule-flip" to R.drawable.game_rule_flip,
-    "trail-switch" to R.drawable.game_trail_switch,
-    "symbol-swap" to R.drawable.game_symbol_swap,
-    "shunting-yard" to R.drawable.game_shunting_yard,
-    "thinking-traps" to R.drawable.game_thinking_traps,
-    "thought-record" to R.drawable.game_thought_record,
-    "box-breathing" to R.drawable.game_box_breathing,
-    "grounding-54321" to R.drawable.game_grounding_54321,
-    "focus-sprint" to R.drawable.game_focus_sprint,
-    "finger-taps" to R.drawable.game_finger_taps,
-    "fist-point" to R.drawable.game_fist_point,
-    "thumb-point" to R.drawable.game_thumb_point,
-    "index-pinky" to R.drawable.game_index_pinky,
-    "nose-ear" to R.drawable.game_nose_ear,
+/** One picture per game, the same as the web app's game cards. */
+val GAME_GLYPH: Map<String, String> = mapOf(
+    "ticket-checker" to "🎫", "platform-change" to "🚉", "exact-change" to "🪙", "odd-coach-out" to "🚃", "shunting-yard" to "🚂",
+    "stroop-rush" to "🎨", "schulte-table" to "🔢", "signal-hunt" to "📡", "dot-flash" to "✨",
+    "memory-palace" to "🏠", "running-total" to "➕", "pattern-recall" to "🟪",
+    "number-rush" to "☄️", "make-24" to "🃏", "target-number" to "🎯", "true-false-blitz" to "⚡",
+    "sequence-sleuth" to "🔍", "estimate-it" to "📏", "fraction-line" to "📐",
+    "proverb-puzzle" to "📜", "fill-the-blank" to "✏️", "word-forge" to "🔨", "mini-crossword" to "🧩",
+    "hangman" to "🥟", "synonym-snap" to "🫰",
+    "dual-n-back" to "🔁", "tower-tadka" to "🥞", "rule-flip" to "🔀", "trail-switch" to "🧵", "symbol-swap" to "🔣",
+    "thinking-traps" to "🪤", "thought-record" to "📝", "box-breathing" to "🫁", "grounding-54321" to "🖐️", "focus-sprint" to "🍵",
+    "finger-taps" to "👌", "fist-point" to "✊", "thumb-point" to "👍", "index-pinky" to "🤙", "nose-ear" to "👃",
 )
 
-/** A game's thumbnail: its preview, or the category icon for a game this version doesn't know. */
+/** A game's thumbnail: its emoji on a rounded tile (falls back to the category icon for unknown ids). */
 @Composable
 fun GameThumb(gameId: String, fallback: ImageVector, color: Color, background: Color, size: Dp = 44.dp, modifier: Modifier = Modifier) {
-    val art = GAME_ART[gameId] ?: return IconBadge(fallback, color, background, size, modifier)
-    Image(painterResource(art), contentDescription = null, modifier = modifier.size(size).clip(RoundedCornerShape(5.dp)))
+    val glyph = GAME_GLYPH[gameId] ?: return IconBadge(fallback, color, background, size, modifier)
+    Box(
+        modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.32f))
+            .background(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(glyph, fontSize = (size.value * 0.52f).sp)
+    }
 }

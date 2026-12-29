@@ -42,7 +42,7 @@ class GameService {
         GameProgress p = ctx.progress[g.id]
         [
             id: g.id, name: g.name, category: g.category.name(), categoryLabel: g.category.label,
-            description: g.description, skills: g.skills*.name(), unscored: g.unscored, isNew: GameCatalog.isNew(g.id),
+            description: g.description, skills: g.skills*.name(), unscored: g.unscored,
             unlocked: daily.isUnlocked(user, g, ctx.picks), todayPick: g.id in ctx.picks,
             playedToday: g.id in ctx.playedToday, level: p?.level ?: 1, best: p?.bestScore,
         ]

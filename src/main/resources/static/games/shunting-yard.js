@@ -1,25 +1,28 @@
 import { el, sfx, flash, floatText, createClock } from '../js/game-kit.js';
 
 const CSS = `
-.sy { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; max-width: 500px; width: 100%; margin: 0 auto; position: relative; }
-.sy-info { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
-.sy-track { appearance: none; text-align: left; width: 100%; border: 2px solid transparent; border-radius: 8px; background: var(--bf-surface); padding: 8px 10px 14px; cursor: pointer; color: inherit; }
-.sy-track.sel { border-color: var(--bf-accent); } .sy-track.can { border: 2px dashed var(--bf-accent); }
-.sy-track.out { background: none; cursor: default; }
-.sy-track small { display: block; font-size: 14px; font-weight: 600; color: var(--bf-text-muted); margin-bottom: 6px; }
-.sy-rail { height: 52px; display: flex; gap: 4px; align-items: flex-end; justify-content: flex-end; position: relative; padding: 0 6px 6px; }
-.sy-rail::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 10px; border-top: 3px solid var(--bf-text);
-  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--bf-text) 45%, transparent) 0 6px, transparent 6px 16px); }
-.sy-c { width: min(52px, 12.4%); height: 40px; border-radius: 5px 5px 2px 2px; background: #1B3F8B; color: #fff; display: grid; place-items: center; font: 800 20px var(--bf-font-display);
-  border-top: 5px solid #C9D4EA; flex: none; }
-.sy-c.next { background: #B3261E; border-top-color: #F3C6C1; }
-.sy-track.sel .sy-c:last-child { transform: translateY(-6px); }
+.sy { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; max-width: 520px; width: 100%; margin: 0 auto; position: relative; }
+.sy-info { display: flex; justify-content: space-between; font: 800 18px var(--bf-font-display); font-variant-numeric: tabular-nums; }
+.sy-track { appearance: none; text-align: left; width: 100%; border: 4px solid transparent; border-radius: 16px; background: #A9D86E; padding: 6px 10px 12px; cursor: pointer; color: #1F3B0A; }
+.sy-track:nth-of-type(1) { background: #C5E58F; }
+.sy-track.sel { border-color: #FF9200; } .sy-track.can { border: 4px dashed #FF9200; animation: sy-can 1s infinite alternate; } @keyframes sy-can { to { filter: brightness(1.07); } }
+.sy-track.out { background: #9ADCF3; color: #0B3B4D; cursor: default; }
+.sy-track small { display: block; font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.sy-rail { height: 54px; display: flex; gap: 4px; align-items: flex-end; justify-content: flex-end; position: relative; padding: 0 6px 9px; }
+.sy-rail::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 10px; border-top: 4px solid #55606B; background: repeating-linear-gradient(90deg, #8A5A33 0 7px, transparent 7px 17px); }
+.sy-loco { font-size: 42px; line-height: 1; flex: none; transform: scaleX(-1); order: -1; }
+.sy-c { width: min(52px, 12.4%); height: 40px; border-radius: 9px 9px 4px 4px; color: #fff; display: grid; place-items: center; font: 800 21px var(--bf-font-display); flex: none; position: relative; z-index: 1;
+  box-shadow: inset 0 6px 0 #ffffff59, inset 0 -5px 0 #00000033; }
+.sy-c::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -6px; height: 9px; background: radial-gradient(circle 4.5px at 5px 50%, #2B2B33 96%, transparent), radial-gradient(circle 4.5px at calc(100% - 5px) 50%, #2B2B33 96%, transparent); }
+.sy-c.next { outline: 3px solid #fff; animation: sy-next 1s infinite alternate ease-in-out; } @keyframes sy-next { to { transform: translateY(-4px); } }
+.sy-track.sel .sy-c:last-child { transform: translateY(-9px); animation: none; }
 .sy-c.in { animation: sy-in .22s ease-out; }
 @keyframes sy-in { from { transform: translateX(-24px); opacity: .2; } }
-.sy-hint { min-height: 24px; text-align: center; color: var(--bf-text-muted); font-size: 15px; margin: 0; }
+.sy-hint { min-height: 24px; text-align: center; font-weight: 600; font-size: 16px; margin: 0; }
 `;
 const COACHES = [3, 4, 4, 5, 5, 5, 6, 6, 6, 7];
 const MIN_PAR = [1, 2, 3, 3, 4, 5, 5, 6, 7, 8];
+const PAINT = ['#E11D48', '#2563EB', '#D97706', '#7C3AED', '#0F766E', '#DB2777', '#4338CA'];
 const YARDS = 5, LIMIT = 150;
 
 /** tracks[0] = arrivals, [1] and [2] = sidings; the last item of each is the coach at the open end. */
@@ -78,12 +81,12 @@ export default {
     function draw() {
       info.replaceChildren(el('span', {}, `Yard ${yard} of ${YARDS}`), el('span', {}, `${moves} moves, best is ${best}`));
       tracks.forEach((t, i) => {
-        rails[i].replaceChildren(...t.map((c, k) => el('span', { class: 'sy-c' + (c === next ? ' next' : '') + (i === landed && k === t.length - 1 ? ' in' : '') }, c)));
+        rails[i].replaceChildren(...t.map((c, k) => el('span', { class: 'sy-c' + (c === next ? ' next' : '') + (i === landed && k === t.length - 1 ? ' in' : ''), style: { backgroundColor: PAINT[c - 1] } }, c)));
         btns[i].classList.toggle('sel', i === sel);
         btns[i].classList.toggle('can', sel >= 0 && i !== sel && i > 0);
         btns[i].setAttribute('aria-label', `${NAMES[i]}: ${t.length ? 'coaches ' + t.join(', ') : 'empty'}`);
       });
-      outRail.replaceChildren(...Array.from({ length: next - 1 }, (_, i) => el('span', { class: 'sy-c' }, i + 1)));
+      outRail.replaceChildren(...Array.from({ length: next - 1 }, (_, i) => el('span', { class: 'sy-c', style: { backgroundColor: PAINT[i] } }, i + 1)), el('span', { class: 'sy-loco', 'aria-hidden': 'true' }, '🚂'));
       hint.textContent = busy ? '' : sel >= 0 ? `Park coach ${tracks[sel][tracks[sel].length - 1]} on a siding` : `Coach ${next} leaves next`;
     }
     function newYard() {

@@ -1,8 +1,8 @@
 # Bheja Fry arcade
 
-The guest arcade is available at `/arcade.html`. Signed-out web visitors enter it from the original landing route. Existing account routes, API features and the original game library remain available through the account button. Signed-in users also have an Arcade link.
+The guest arcade is available at `/arcade.html`. Signed-out web visitors land on sign-in, which links to the arcade. Existing account routes, API features and the original game library remain available through the account button. Signed-in users also have an Arcade link.
 
-Android starts in the bundled arcade, without needing a server or login. The account button opens the existing native sign-in or home screen. Signed-in users can return through the Arcade tab. The existing `copyWebAssets` task includes the arcade and self-hosted fonts in every APK.
+Android opens on sign-in (or home when signed in); the sign-in screen links to the bundled arcade, which needs no server or login. The account button returns to sign-in. Signed-in users can return through the Arcade tab. The existing `copyWebAssets` task includes the arcade and self-hosted fonts in every APK.
 
 ## Included
 

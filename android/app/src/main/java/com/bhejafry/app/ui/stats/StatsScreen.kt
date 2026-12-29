@@ -43,7 +43,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.bhejafry.app.data.CacheStore
-import com.bhejafry.app.ui.theme.Ink
 import com.bhejafry.app.data.SyncManager
 import com.bhejafry.app.data.Skills
 import com.bhejafry.app.data.Stats
@@ -58,8 +57,8 @@ import com.bhejafry.app.ui.components.OnResume
 import com.bhejafry.app.ui.components.TierPill
 import com.bhejafry.app.ui.nav.appViewModel
 import com.bhejafry.app.ui.theme.Bheja
-import com.bhejafry.app.ui.theme.Signal
-import com.bhejafry.app.ui.theme.linkText
+import com.bhejafry.app.ui.theme.Saffron
+import com.bhejafry.app.ui.theme.saffronText
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -94,11 +93,11 @@ class StatsViewModel(cache: CacheStore, private val sync: SyncManager, offline: 
 private fun skillColor(skill: String): Color = when (skill) {
     "ATTENTION" -> Bheja.colors.focus
     "WORKING_MEMORY" -> Bheja.colors.memory
-    "SPEED" -> linkText()
+    "SPEED" -> Saffron
     "FLEXIBILITY" -> Bheja.colors.executive
     "PROBLEM_SOLVING" -> Bheja.colors.math
     "VERBAL" -> Bheja.colors.language
-    else -> linkText()
+    else -> Saffron
 }
 
 @Composable
@@ -126,7 +125,7 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Your stats", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
-                    androidx.compose.material3.OutlinedButton(onClick = onWeekly) { Text("Weekly report") }
+                    androidx.compose.material3.OutlinedButton(onClick = onWeekly) { Text("📊 Weekly report") }
                 }
                 if (offlineUpdatedAt != null) {
                     Text(
@@ -142,7 +141,7 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("BHEJA SCORE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${st.bhejaScore}", style = MaterialTheme.typography.displayMedium, color = linkText())
+                        Text("${st.bhejaScore}", style = MaterialTheme.typography.displayMedium, color = saffronText())
                     }
                     TierPill(st.tier, st.bhejaScore)
                 }
@@ -153,7 +152,7 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile(Icons.Rounded.LocalFireDepartment, linkText(), "${st.streak}", if (st.streakFreeze.usedThisWeek) "Streak · ❄️ used" else "Streak · ❄️ ready", Modifier.weight(1f))
+                StatTile(Icons.Rounded.LocalFireDepartment, Saffron, "${st.streak}", if (st.streakFreeze.usedThisWeek) "Streak · ❄️ used" else "Streak · ❄️ ready", Modifier.weight(1f))
                 StatTile(Icons.Rounded.EmojiEvents, Bheja.colors.gold, "${st.bestStreak}", "Best streak", Modifier.weight(1f))
                 StatTile(Icons.Rounded.SportsEsports, Bheja.colors.math, "${st.totalPlays}", "Games played", Modifier.weight(1f))
             }
@@ -190,7 +189,7 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
                     } + st.skills.filter { it.skill !in Skills.order }.map {
                         RadarAxis(it.label.ifBlank { Skills.label(it.skill) }, it.tier ?: Tiers.forScore(it.score), it.score, skillColor(it.skill))
                     }
-                    RadarChart(ordered, linkText(), Modifier.fillMaxWidth())
+                    RadarChart(ordered, Saffron, Modifier.fillMaxWidth())
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         val cats = st.categories.ifEmpty { Category.scored.map { com.bhejafry.app.data.CategoryScore(it.key) } }
@@ -208,7 +207,7 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
                 if (st.history.isEmpty()) {
                     Text("Play a few games and your graph will start sizzling here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    LineChart(st.history, linkText())
+                    LineChart(st.history, Saffron)
                 }
             }
         }
@@ -254,11 +253,11 @@ private fun SegmentedToggle(label: String, selected: Boolean, modifier: Modifier
     Surface(
         onClick = onClick,
         modifier = modifier.height(40.dp).padding(horizontal = 3.dp),
-        shape = RoundedCornerShape(6.dp),
-        color = if (selected) Signal else MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(50),
+        color = if (selected) Saffron else MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) Ink else MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -273,13 +272,13 @@ private fun TierLadder(current: String) {
                     Modifier
                         .fillMaxWidth()
                         .height(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (i <= idx) Signal.copy(alpha = 0.35f + 0.65f * (i + 1) / Tiers.all.size) else MaterialTheme.colorScheme.surfaceVariant),
+                        .clip(RoundedCornerShape(50))
+                        .background(if (i <= idx) Saffron.copy(alpha = 0.35f + 0.65f * (i + 1) / Tiers.all.size) else MaterialTheme.colorScheme.surfaceVariant),
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     t, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = if (i == idx) linkText() else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (i == idx) Saffron else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = if (i == idx) FontWeight.Black else FontWeight.Medium,
                 )
             }
@@ -321,14 +320,14 @@ private fun CategoryBar(cat: Category, score: Int, tier: String?, plays: Int) {
             Modifier
                 .fillMaxWidth()
                 .height(10.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .clip(RoundedCornerShape(50))
                 .background(cat.soft),
         ) {
             Box(
                 Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(frac)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(cat.color),
             )
         }
