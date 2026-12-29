@@ -4,6 +4,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,9 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.LocalFireDepartment
-import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,7 +58,6 @@ import com.bhejafry.app.ui.nav.appViewModel
 import com.bhejafry.app.ui.theme.Bheja
 import com.bhejafry.app.ui.theme.Saffron
 import com.bhejafry.app.ui.theme.saffronText
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -116,6 +114,7 @@ fun StatsScreen(onWeekly: () -> Unit = {}) {
 
 @Composable
 private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Unit) {
+    var showGames by rememberSaveable { mutableStateOf(false) }
     var showCategories by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
@@ -125,7 +124,7 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Your stats", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
-                    androidx.compose.material3.OutlinedButton(onClick = onWeekly) { Text("📊 Weekly report") }
+                    androidx.compose.material3.TextButton(onClick = onWeekly) { Text("Weekly report", color = saffronText(), fontWeight = FontWeight.Bold) }
                 }
                 if (offlineUpdatedAt != null) {
                     Text(
@@ -147,28 +146,20 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
                 }
                 Spacer(Modifier.height(12.dp))
                 TierLadder(st.tier ?: Tiers.forScore(st.bhejaScore))
+                Spacer(Modifier.height(16.dp))
+                Row {
+                    Figure("${st.streak}", if (st.streakFreeze.usedThisWeek) "Day streak ❄️" else "Day streak", Modifier.weight(1f))
+                    Figure("${st.bestStreak}", "Best streak", Modifier.weight(1f))
+                    Figure("${st.totalPlays}", "Games played", Modifier.weight(1f))
+                }
             }
         }
 
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile(Icons.Rounded.LocalFireDepartment, Saffron, "${st.streak}", if (st.streakFreeze.usedThisWeek) "Streak · ❄️ used" else "Streak · ❄️ ready", Modifier.weight(1f))
-                StatTile(Icons.Rounded.EmojiEvents, Bheja.colors.gold, "${st.bestStreak}", "Best streak", Modifier.weight(1f))
-                StatTile(Icons.Rounded.SportsEsports, Bheja.colors.math, "${st.totalPlays}", "Games played", Modifier.weight(1f))
-            }
-        }
-
-        if (st.insights.isNotEmpty()) {
-            items(st.insights) { InsightCard(it) }
-        }
+        st.insights.firstOrNull()?.let { item { InsightCard(it) } }
 
         item {
             Card {
                 Text("Bheja Map", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Your six core skills. Each ring is a tier: Kaccha, Tadka, Crispy, Masaledar, Bheja Master.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth()) {
                     SegmentedToggle("Skills", selected = !showCategories, Modifier.weight(1f)) { showCategories = false }
@@ -202,7 +193,6 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
         item {
             Card {
                 Text("Last 30 days", style = MaterialTheme.typography.headlineSmall)
-                Text("Bheja Score trend", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(12.dp))
                 if (st.history.isEmpty()) {
                     Text("Play a few games and your graph will start sizzling here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -213,8 +203,13 @@ private fun StatsContent(st: Stats, offlineUpdatedAt: Long?, onWeekly: () -> Uni
         }
 
         if (st.games.isNotEmpty()) {
-            item { Text("Per game", style = MaterialTheme.typography.headlineSmall) }
-            items(st.games.sortedByDescending { it.plays }, key = { it.id }) { g ->
+            item {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { showGames = !showGames }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Game by game (${st.games.size})", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    Icon(if (showGames) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (showGames) "Hide" else "Show")
+                }
+            }
+            if (showGames) items(st.games.sortedByDescending { it.plays }, key = { it.id }) { g ->
                 val cat = Category.of(g.category)
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -287,19 +282,10 @@ private fun TierLadder(current: String) {
 }
 
 @Composable
-private fun StatTile(icon: ImageVector, color: Color, value: String, label: String, modifier: Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            Icon(icon, null, tint = color)
-            Spacer(Modifier.height(6.dp))
-            Text(value, style = MaterialTheme.typography.headlineMedium)
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
+private fun Figure(value: String, label: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(value, style = MaterialTheme.typography.headlineSmall)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
 }
 

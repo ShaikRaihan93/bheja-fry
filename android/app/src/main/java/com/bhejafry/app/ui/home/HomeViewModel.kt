@@ -26,9 +26,7 @@ data class HomeUiState(
     val daily: Daily? = null,
     /** True when we have a catalogue but no picks for today (offline > 7 days). */
     val needsConnection: Boolean = false,
-    val insight: String? = null,
     val tier: String? = null,
-    val mindGames: List<Game> = emptyList(),
     val syncNotice: String? = null,
     /** Today's shared puzzle; null offline (it needs the leaderboard). */
     val puzzle: PuzzleView? = null,
@@ -54,9 +52,7 @@ class HomeViewModel(private val cache: CacheStore, session: Session, private val
             user = user,
             daily = daily,
             needsConnection = hasData && daily == null,
-            insight = d.stats?.insights?.firstOrNull(),
             tier = d.stats?.tier,
-            mindGames = OfflineRules.gamesView(d).filter { it.category == "MIND" },
             syncNotice = d.syncNotice,
             puzzle = pz,
             review = OfflineRules.gamesView(d).filter { it.unlocked }

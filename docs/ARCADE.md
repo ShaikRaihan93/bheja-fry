@@ -2,7 +2,7 @@
 
 The guest arcade is available at `/arcade.html`. Signed-out web visitors land on sign-in, which links to the arcade. Existing account routes, API features and the original game library remain available through the account button. Signed-in users also have an Arcade link.
 
-Android opens on sign-in (or home when signed in); the sign-in screen links to the bundled arcade, which needs no server or login. The account button returns to sign-in. Signed-in users can return through the Arcade tab. The existing `copyWebAssets` task includes the arcade and self-hosted fonts in every APK.
+Android opens on sign-in (or home when signed in); the sign-in screen links to the bundled arcade, which needs no server or login. The account button returns to sign-in. Signed-in users can return through the Arcade link on the Games tab. The existing `copyWebAssets` task includes the arcade and self-hosted fonts in every APK.
 
 ## Included
 

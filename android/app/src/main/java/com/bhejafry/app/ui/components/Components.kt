@@ -8,6 +8,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -167,6 +169,23 @@ fun InsightCard(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** One quiet line in a list: picture, title, short note. Used for the extras on Home. */
+@Composable
+fun ListTile(emoji: String, tint: Color, title: String, sub: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(tint), contentAlignment = Alignment.Center) { Text(emoji, fontSize = 22.sp) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 const val WELLBEING_NOTE =
     "Bheja Fry is for practice and wellbeing, not a medical treatment. If you're struggling, talk to a professional. India: Tele-MANAS 14416 (24x7)."
 
@@ -250,7 +269,7 @@ fun OfflineBanner(modifier: Modifier = Modifier) {
 val GAME_GLYPH: Map<String, String> = mapOf(
     "ticket-checker" to "🎫", "platform-change" to "🚉", "exact-change" to "🪙", "odd-coach-out" to "🚃", "shunting-yard" to "🚂",
     "stroop-rush" to "🎨", "schulte-table" to "🔢", "signal-hunt" to "📡", "dot-flash" to "✨",
-    "memory-palace" to "🏠", "running-total" to "➕", "pattern-recall" to "🟪",
+    "memory-palace" to "🏠", "running-total" to "🧮", "pattern-recall" to "🟪",
     "number-rush" to "☄️", "make-24" to "🃏", "target-number" to "🎯", "true-false-blitz" to "⚡",
     "sequence-sleuth" to "🔍", "estimate-it" to "📏", "fraction-line" to "📐",
     "proverb-puzzle" to "📜", "fill-the-blank" to "✏️", "word-forge" to "🔨", "mini-crossword" to "🧩",

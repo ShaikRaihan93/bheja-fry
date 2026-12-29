@@ -181,7 +181,6 @@ fun BhejaRoot() {
 }
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
-    ARCADE("arcade", "Arcade", Icons.Rounded.SportsEsports),
     HOME("home", "Home", Icons.Rounded.Home),
     GAMES("games", "Games", Icons.Rounded.SportsEsports),
     STATS("stats", "Stats", Icons.Rounded.BarChart),
@@ -202,7 +201,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                 Tab.values().forEach { tab ->
                     NavigationBarItem(
-                        selected = route.startsWith(tab.route),
+                        selected = route.startsWith(tab.route) || (tab == Tab.GAMES && route == Routes.ARCADE),
                         onClick = { tabs.goTo(tab.route) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = { Text(tab.label, maxLines = 1, softWrap = false) },
@@ -219,7 +218,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
       Column(Modifier.padding(padding)) {
         AnimatedVisibility(visible = offline) { OfflineBanner() }
         NavHost(tabs, startDestination = Tab.HOME.route, modifier = Modifier.weight(1f)) {
-            composable(Tab.ARCADE.route) {
+            composable(Routes.ARCADE) {
                 com.bhejafry.app.ui.play.ArcadeScreen(onAccount = { tabs.goTo(Tab.PROFILE.route) })
             }
             composable(Tab.HOME.route) {
@@ -236,7 +235,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
                 "games?cat={cat}",
                 arguments = listOf(navArgument("cat") { type = NavType.StringType; nullable = true; defaultValue = null }),
             ) { entry ->
-                GamesScreen(initialCategory = entry.arguments?.getString("cat"), onPlay = onPlay, onPremium = onPremium)
+                GamesScreen(initialCategory = entry.arguments?.getString("cat"), onPlay = onPlay, onPremium = onPremium, onArcade = { tabs.navigate(Routes.ARCADE) { launchSingleTop = true } })
             }
             composable(Tab.STATS.route) { StatsScreen(onWeekly = onWeekly) }
             composable(Tab.EXERCISES.route) { com.bhejafry.app.ui.games.ExercisesScreen(onPlay = onPlay) }

@@ -29,12 +29,12 @@ export function ring(value, max, { size = 120, stroke = 12, color = 'var(--bf-pr
 
 /** Radar ("Bheja Map"): items = [{ label, score (0–1000) }] */
 export function radar(items, { size = 320 } = {}) {
-  const cx = size / 2, cy = size / 2, R = size / 2 - 58, n = items.length;
+  const cx = size / 2, cy = size / 2, R = size / 2 - 66, n = items.length;
   const pt = (i, f) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
     return [cx + Math.cos(a) * R * f, cy + Math.sin(a) * R * f];
   };
-  const root = svg('svg', { viewBox: `0 0 ${size} ${size}`, class: 'radar', role: 'img', 'aria-label': 'Skill radar' });
+  const root = svg('svg', { viewBox: `-20 14 ${size + 40} ${size - 20}`, class: 'radar', role: 'img', 'aria-label': 'Skill radar' });
   [0.25, 0.5, 0.75, 1].forEach((f) => {
     root.append(svg('polygon', { points: items.map((_, i) => pt(i, f).join(',')).join(' '), fill: 'none', stroke: 'var(--bf-border)', 'stroke-width': 1 }));
   });
@@ -46,8 +46,8 @@ export function radar(items, { size = 320 } = {}) {
     root.append(svg('circle', { cx: x, cy: y, r: 4, fill: 'var(--bf-primary)' }));
     const [lx, ly] = pt(i, 1.2);
     const anchor = Math.abs(lx - cx) < 8 ? 'middle' : lx > cx ? 'start' : 'end';
-    const words = it.label.split(' ');
-    const lines = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : words.length === 2 && it.label.length > 14 ? words : [it.label];
+    // wrap at about 11 letters so long labels stay inside the chart on phones
+    const lines = it.label.split(' ').reduce((a, w) => { if (a.length && (a[a.length - 1] + ' ' + w).length <= 11) a[a.length - 1] += ' ' + w; else a.push(w); return a; }, []);
     const t = svg('text', { x: lx, y: ly - (lines.length - 1) * 7, 'text-anchor': anchor, class: 'radar-label' });
     lines.forEach((ln, j) => { const ts = svg('tspan', { x: lx, dy: j ? 14 : 0 }); ts.textContent = ln; t.append(ts); });
     const v = svg('tspan', { x: lx, dy: 15, class: 'radar-value' }); v.textContent = it.score; t.append(v);
