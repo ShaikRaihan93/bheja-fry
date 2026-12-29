@@ -1,5 +1,8 @@
 package com.bhejafry.app.ui.home
 
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -181,24 +184,54 @@ private fun TodayHero(line: String, done: Int, total: Int, score: Int, tier: Str
 @Composable
 private fun DailyGameCard(game: Game, onClick: () -> Unit) {
     val cat = Category.of(game.category)
-    Surface(
-        onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    Card(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
     ) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            GameThumb(game.id, cat.icon, cat.color, cat.soft, size = 60.dp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(game.name, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    game.description.ifBlank { game.skills.firstOrNull().orEmpty() }, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.width(10.dp))
-            if (game.playedToday) Icon(Icons.Rounded.Check, "Played today", tint = Bheja.colors.success, modifier = Modifier.size(26.dp))
-            else Box(Modifier.size(44.dp).clip(CircleShape).background(Saffron), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.PlayArrow, "Play", tint = Aubergine, modifier = Modifier.size(26.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(Brush.linearGradient(listOf(cat.color, cat.color.copy(alpha = 0.78f))))
+                .padding(18.dp),
+        ) {
+            // decorative disc
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .size(96.dp)
+                    .padding(start = 24.dp, bottom = 24.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.10f)),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GameThumb(game.id, cat.icon, cat.color, Color.White, size = 60.dp)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(cat.label.uppercase(), style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
+                    Text(game.name, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        game.description.ifBlank { game.skills.firstOrNull().orEmpty() },
+                        style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text("Level ${game.level}" + (game.best?.let { "  ·  Best $it" } ?: ""), style = MaterialTheme.typography.labelMedium, color = Color.White)
+                }
+                Spacer(Modifier.width(10.dp))
+                if (game.playedToday) {
+                    Surface(shape = RoundedCornerShape(50), color = Color.White) {
+                        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Check, null, tint = Bheja.colors.success, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Played", style = MaterialTheme.typography.labelMedium, color = Bheja.colors.success)
+                        }
+                    }
+                } else {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.PlayArrow, "Play", tint = cat.color, modifier = Modifier.size(28.dp))
+                    }
+                }
             }
         }
     }

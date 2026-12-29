@@ -76,11 +76,12 @@ fun ExercisesScreen(onPlay: (String) -> Unit) {
 
 @Composable
 private fun ExerciseCard(game: Game, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    val c = Bheja.colors.move
+    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
         Column {
             Box(
                 Modifier.fillMaxWidth().height(96.dp)
-                    .background(Bheja.colors.moveSoft),
+                    .background(Brush.radialGradient(listOf(c.copy(alpha = 0.55f), c), radius = 420f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(GAME_GLYPH[game.id] ?: "🙌", fontSize = 48.sp)

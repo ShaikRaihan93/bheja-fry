@@ -98,25 +98,17 @@ function openGame(g) {
     location.href = playUrl(g.id);
   };
 }
-/** Picture card, for the few games that deserve the space: today's thali, Mind Kitchen, exercises. */
-function gameCard(g) {
-  return el('a', { class: 'game-card' + (g.unlocked ? '' : ' locked'), href: g.unlocked ? playUrl(g.id) : '#/premium', onclick: openGame(g), dataset: { category: g.category } },
+/** Picture card. `chip` adds the category, for places where no heading already says it. */
+function gameCard(g, { chip = false } = {}) {
+  const level = g.unscored || g.category === 'MOVE' ? '' : `Level ${g.level}${g.best ? ` · Best ${g.best.toLocaleString()}` : ''}`;
+  return el('a', { class: 'game-card', href: g.unlocked ? playUrl(g.id) : '#/premium', onclick: openGame(g), dataset: { category: g.category }, 'aria-label': g.unlocked ? null : `${g.name}, needs Premium` },
     el('div', { class: 'game-art' },
       el('span', { class: 'glyph', 'aria-hidden': 'true' }, GLYPH[g.id] || '🧠'),
-      g.playedToday ? el('span', { class: 'badge done' }, '✓ Played') : null),
+      g.playedToday ? el('span', { class: 'badge done', 'aria-label': 'Played today' }, '✓', el('span', { class: 'badge-word' }, ' Played')) : g.unlocked ? null : el('span', { class: 'badge', 'aria-hidden': 'true' }, '🔒')),
     el('div', { class: 'game-body' },
       el('h3', {}, g.name),
       el('p', {}, g.description),
-      g.unscored || ['MIND', 'MOVE'].includes(g.category) ? null : el('small', {}, `${CATS[g.category]?.label || g.category} · Level ${g.level}`)));
-}
-/** Compact row, for the long Games list. */
-function gameTile(g) {
-  const note = !g.unlocked || g.unscored ? null : `Level ${g.level}`;
-  return el('a', { class: 'tile' + (g.unlocked ? '' : ' locked'), href: g.unlocked ? playUrl(g.id) : '#/premium', title: g.description, onclick: openGame(g), dataset: { category: g.category },
-    'aria-label': g.unlocked ? null : `${g.name}, needs Premium` },
-    el('span', { class: 'tile-ico', 'aria-hidden': 'true' }, GLYPH[g.id] || '🧠'),
-    el('span', { class: 'tile-text' }, el('b', {}, g.name), note ? el('small', {}, note) : null),
-    g.playedToday ? el('span', { class: 'tile-end done', title: 'Played today' }, '✓') : g.unlocked ? null : el('span', { class: 'tile-end', 'aria-hidden': 'true' }, '🔒'));
+      level || chip ? el('small', {}, chip ? el('span', { class: 'cat-chip' }, CATS[g.category]?.label || g.category) : null, level) : null));
 }
 function moreTile(category, glyph, title, sub, href) {
   return el('a', { class: 'tile', href, dataset: { category } }, el('span', { class: 'tile-ico', 'aria-hidden': 'true' }, glyph),
@@ -413,7 +405,7 @@ async function viewHome() {
         el('span', {}, el('small', {}, 'Bheja Score'), el('b', {}, stats.tier)))),
     el('section', { class: 'section' },
       el('h2', {}, u.adhdMode ? 'Today’s focus sprint' : 'Today’s thali'),
-      el('div', { class: 'thali' }, daily.games.map((g) => gameCard(g)))),
+      el('div', { class: 'thali' }, daily.games.map((g) => gameCard({ ...g, best: null }, { chip: true })))),
     el('section', { class: 'section' },
       el('h2', {}, 'A little extra'),
       el('div', { class: 'tiles' },
@@ -497,7 +489,7 @@ async function viewGames() {
   const cats = ['FOCUS', 'MEMORY', 'MATH', 'LANGUAGE', 'EXECUTIVE', 'MIND'];
   const list = el('div', {});
   const chipRow = el('div', { class: 'chips', role: 'group', 'aria-label': 'Filter by category' });
-  const block = (title, gs) => gs.length ? el('section', { class: 'game-block' }, title ? el('h2', {}, title) : null, el('div', { class: 'tiles' }, gs.map(gameTile))) : null;
+  const block = (title, gs) => gs.length ? el('section', { class: 'game-block' }, title ? el('h2', {}, title) : null, el('div', { class: 'games-grid' }, gs.map((g) => gameCard(g)))) : null;
   const render = () => {
     chipRow.replaceChildren(...['ALL', ...cats].map((c) =>
       el('button', { class: 'chip-btn' + (filter === c ? ' active' : ''), 'aria-pressed': String(filter === c), dataset: c === 'ALL' ? {} : { category: c }, onclick: () => { filter = c; render(); } },

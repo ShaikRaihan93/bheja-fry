@@ -96,22 +96,29 @@ p.insight { margin: 16px 0 0; padding: 12px 16px; border-radius: var(--bf-radius
 .game-card { position: relative; display: flex; flex-direction: column; text-align: left; border: 0; padding: 0; cursor: pointer; background: var(--bf-surface);
   border-radius: var(--bf-radius-lg); box-shadow: var(--bf-shadow); overflow: hidden; transition: transform .2s var(--bf-ease), box-shadow .2s; text-decoration: none; }
 .game-card:hover { transform: translateY(-3px); box-shadow: var(--bf-shadow-lg); }
-/* flat colour and one glyph: no gloss, no floating discs */
-.game-art { position: relative; height: 120px; display: grid; place-items: center; background: var(--bf-accent-soft); }
-.game-art .glyph { font-size: 56px; line-height: 1; transition: transform .3s var(--bf-ease); }
-.game-card:hover .glyph { transform: scale(1.08); }
+.game-art { position: relative; height: 128px; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--bf-accent) 55%, #fff) 0%, var(--bf-accent) 60%, color-mix(in srgb, var(--bf-accent) 75%, #000) 100%); }
+.game-art .glyph { font-size: 58px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); transition: transform .3s var(--bf-ease); }
+.game-card:hover .glyph { transform: scale(1.1) rotate(-4deg); }
+.game-art::before, .game-art::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.14); }
+.game-art::before { width: 120px; height: 120px; left: -30px; bottom: -50px; }
+.game-art::after { width: 70px; height: 70px; right: 14px; top: -20px; }
+.thali .game-art { height: 150px; }
+.thali .glyph { font-size: 70px; }
 .game-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .game-body p { margin: 0; font-size: 14px; color: var(--bf-text-muted); line-height: 1.4; }
 .game-body small { font-size: 13px; font-weight: 600; color: var(--bf-text-muted); margin-top: auto; padding-top: 6px; }
-.badge.done { position: absolute; top: 10px; right: 10px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: #127A3A; color: #fff; }
+.badge { position: absolute; top: 10px; right: 10px; z-index: 2; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.92); color: #1E1B2E; }
+.badge.done { background: #127A3A; color: #fff; }
+.cat-chip { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--bf-accent); background: var(--bf-accent-soft); padding: 3px 9px; border-radius: 99px; margin-right: 6px; }
 
-/* compact tiles: the Games list and the extras on Home */
+/* compact tiles: the extras on Home */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .tile { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 14px 10px 10px; border-radius: var(--bf-radius); background: var(--bf-surface); text-decoration: none; border: 1px solid var(--bf-border); transition: border-color .15s; }
 .tile:hover { border-color: var(--bf-accent); }
 .tile-ico { flex: none; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-size: 25px; line-height: 1; background: var(--bf-accent-soft); }
 .tile-text { flex: 1; min-width: 0; line-height: 1.3; } .tile-text b { display: block; font-size: 15px; } .tile-text small { display: block; font-size: 13px; color: var(--bf-text-muted); }
-.tile-end { flex: none; font-size: 13px; opacity: .55; } .tile-end.go { font-size: 22px; line-height: 1; } .tile-end.done { opacity: 1; font-weight: 800; color: var(--bf-success); font-size: 17px; }
+.tile-end { flex: none; font-size: 13px; opacity: .55; } .tile-end.go { font-size: 22px; line-height: 1; }
 .section > .tiles { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .game-block { margin-top: 26px; } .game-block h2 { font-size: 20px; margin-bottom: 10px; }
 .premium-line { display: block; margin-top: 28px; text-align: center; text-decoration: none; color: var(--bf-text-muted); } .premium-line b { color: var(--bf-primary-ink); }
@@ -193,9 +200,9 @@ footer.foot { border-top: 1px solid var(--bf-border); padding: 24px 16px; text-a
   .stats-top { grid-template-columns: 1fr; }
   .thali { grid-template-columns: 1fr; }
   .thali .game-card { flex-direction: row; }
-  .thali { gap: 10px; } .thali .game-art { height: auto; width: 92px; flex: none; }
-  .thali .glyph { font-size: 40px; }
-  .thali .game-body h3 { padding-right: 84px; } .thali .game-card { position: relative; } .thali .game-art { position: static; }
+  .thali { gap: 10px; } .thali .game-art { height: auto; width: 104px; flex: none; }
+  .thali .glyph { font-size: 46px; }
+  .thali .game-card { position: relative; } .thali .badge { right: auto; left: 10px; top: 10px; padding: 3px 8px; font-size: 11px; }
 }
 @media (max-width: 600px) {
   .today { flex-direction: column; align-items: stretch; gap: 18px; padding: 22px 20px 20px; }
@@ -204,9 +211,9 @@ footer.foot { border-top: 1px solid var(--bf-border); padding: 24px 16px; text-a
   .games-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .games-grid .game-art { height: 96px; }
   .games-grid .glyph { font-size: 44px; }
-  .games-grid .game-body { padding: 12px 14px 14px; } .games-grid .game-body p { font-size: 13px; }
+  .badge-word { display: none; }
+  .games-grid .game-body { padding: 12px 14px 14px; } .games-grid .game-body h3 { font-size: 16px; } .games-grid .game-body p { font-size: 13px; } .game-block .game-body p { display: none; }
   .section > .tiles { grid-template-columns: 1fr; }
-  .game-block .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .game-block .tile { gap: 9px; padding: 9px; } .game-block .tile-ico { width: 38px; height: 38px; font-size: 21px; } .game-block .tile-text b { font-size: 14px; } .game-block .tile-text small { font-size: 12px; }
   .kpis { grid-template-columns: repeat(3, 1fr); row-gap: 16px; } .kpi.main { grid-column: 1 / -1; } .kpi.main b { font-size: 40px; }
   .bar-row { grid-template-columns: 90px 1fr 40px; }
 }

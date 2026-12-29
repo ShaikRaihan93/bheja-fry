@@ -1,5 +1,6 @@
 package com.bhejafry.app.ui.games
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.ui.text.font.FontWeight
 import com.bhejafry.app.ui.theme.saffronText
 import androidx.compose.material3.Text
@@ -32,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -114,12 +114,16 @@ fun GamesScreen(initialCategory: String?, onPlay: (String) -> Unit, onPremium: (
                 if (!s.premium) TextButton(onClick = onPremium) { Text("Unlock all", color = saffronText(), fontWeight = FontWeight.Bold) }
             }
         }
+        val cats = Category.values().filter { it != Category.MOVE }
+        // opened on a category (e.g. Mind Kitchen from Home): bring its chip into view
+        val chips = rememberLazyListState(initialFirstVisibleItemIndex = (cats.indexOfFirst { it.key == initialCategory } + 1).coerceAtLeast(0))
         LazyRow(
+            state = chips,
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { Chip("All", s.filter == null) { vm.setFilter(null) } }
-            items(Category.values().filter { it != Category.MOVE }) { cat ->
+            items(cats) { cat ->
                 Chip(cat.label, s.filter == cat.key) { vm.setFilter(if (s.filter == cat.key) null else cat.key) }
             }
         }
@@ -182,21 +186,35 @@ private fun GameRow(game: Game, onClick: () -> Unit) {
     val cat = Category.of(game.category)
     val locked = !game.unlocked
     Surface(
-        onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface,
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            GameThumb(game.id, cat.icon, cat.color, cat.soft, size = 46.dp)
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            GameThumb(game.id, cat.icon, cat.color, cat.soft, size = 48.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(game.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!locked && !game.unscored) Text("Level ${game.level}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(game.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                }
+                Text(
+                    game.description, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                if (!game.unscored) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Level ${game.level}" + (game.best?.let { "  ·  Best $it" } ?: "") + (if (game.playedToday) "  ·  Played today" else ""),
+                        style = MaterialTheme.typography.labelMedium, color = cat.color,
+                    )
+                }
             }
             Spacer(Modifier.width(8.dp))
-            when {
-                locked -> Icon(Icons.Rounded.Lock, contentDescription = "Locked: Premium", tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), modifier = Modifier.size(18.dp))
-                game.playedToday -> Icon(Icons.Rounded.Check, contentDescription = "Played today", tint = Bheja.colors.success, modifier = Modifier.size(22.dp))
-                else -> Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (locked) {
+                Icon(Icons.Rounded.Lock, contentDescription = "Locked: Premium", tint = Bheja.colors.gold, modifier = Modifier.size(22.dp))
+            } else {
+                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

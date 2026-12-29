@@ -28,7 +28,7 @@ private class ArcadeBridge(private val openAccount: () -> Unit) {
 /** Fully bundled guest arcade. No network or account required; progress stays in WebView storage. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun ArcadeScreen(onAccount: () -> Unit) {
+fun ArcadeScreen(onAccount: () -> Unit, onBack: () -> Unit = onAccount) {
     val context = LocalContext.current
     val currentAccount = rememberUpdatedState(onAccount)
     val webView = remember {
@@ -53,7 +53,9 @@ fun ArcadeScreen(onAccount: () -> Unit) {
         }
     }
     // Escape follows the same close-round behavior as the web app.
-    BackHandler { webView.evaluateJavascript("if(document.querySelector('dialog').open){document.querySelector('#close-game').click()}else{window.BhejaArcade.account()}", null) }
+    BackHandler {
+        webView.evaluateJavascript("(()=>{const open=!!document.querySelector('dialog')?.open;if(open)document.querySelector('#close-game').click();return open})()") { if (it != "true") onBack() }
+    }
     AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
     DisposableEffect(webView) { onDispose { webView.stopLoading(); webView.removeJavascriptInterface("BhejaArcade"); webView.destroy() } }
 }

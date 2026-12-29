@@ -219,7 +219,7 @@ private fun MainScaffold(onPlay: (String) -> Unit, onPremium: () -> Unit, onEdit
         AnimatedVisibility(visible = offline) { OfflineBanner() }
         NavHost(tabs, startDestination = Tab.HOME.route, modifier = Modifier.weight(1f)) {
             composable(Routes.ARCADE) {
-                com.bhejafry.app.ui.play.ArcadeScreen(onAccount = { tabs.goTo(Tab.PROFILE.route) })
+                com.bhejafry.app.ui.play.ArcadeScreen(onAccount = { tabs.goTo(Tab.PROFILE.route) }, onBack = { tabs.popBackStack() })
             }
             composable(Tab.HOME.route) {
                 HomeScreen(
