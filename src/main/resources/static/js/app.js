@@ -1,5 +1,6 @@
 // Bheja Fry web app: hash router + views.
 import { api, getToken, setToken } from './api.js';
+import * as offline from './offline.js';
 import { el, dropdown } from './game-kit.js';
 import { ring, radar, lineChart } from './charts.js';
 import { CARDS } from './wellbeing-cards.js';
@@ -86,6 +87,7 @@ function shell(active, content) {
         u.premium ? el('a', { class: 'pill gold hide-sm', href: '#/premium' }, '👑 Premium') : el('a', { class: 'btn gold small hide-sm', href: '#/premium' }, 'Go Premium'),
         el('a', { class: 'avatar', href: '#/profile', title: 'Profile' }, (u.name || '?').charAt(0).toUpperCase())),
     )),
+    offline.isDown() ? el('div', { class: 'offline-bar', role: 'status' }, 'You’re offline. Scores will sync later.') : null,
     el('main', { class: 'page' }, content),
     el('nav', { class: 'tabbar', 'data-bf-bottom-bar': true }, links.map(([k, href, label]) => el('a', { href, class: k === active ? 'active' : '' }, icon(k), label === 'Mind Kitchen' ? 'Mind' : label))),
   );
@@ -389,7 +391,7 @@ async function viewHome() {
   const allDone = daily.done >= daily.total;
   const next = daily.games.find((g) => !g.playedToday);
   const atRisk = daily.streak > 0 && daily.done === 0 && u.streakFreeze?.atRisk;
-  const line = allDone ? 'All done for today. Fresh games arrive tomorrow.'
+  const line = daily.needsConnection ? 'Connect to Bheja Fry once to download your next games.' : allDone ? 'All done for today. Fresh games arrive tomorrow.'
     : atRisk ? `Your ${daily.streak}-day streak needs you today. One game keeps it alive.`
       : daily.done ? `${daily.total - daily.done} more to finish today’s thali.`
         : u.adhdMode ? 'Three short sprints, instant wins.' : 'Three games, about five minutes.';
@@ -415,6 +417,8 @@ async function viewHome() {
     u.premium ? null : el('a', { class: 'premium-line', href: '#/premium' }, '👑 ', el('b', {}, 'Unlock all 35 games')),
   );
   app.replaceChildren(shell('home', content));
+  const lost = offline.takeRejected();
+  if (lost) toast(`${lost} offline ${lost === 1 ? 'game' : 'games'} couldn’t be counted.`);
 }
 
 // ---------- streak freeze + weekly report ----------
@@ -634,13 +638,33 @@ function viewProfile() {
       goalsBox,
       el('label', { class: 'switch-row' }, el('div', {}, el('b', {}, 'Sound effects')),
         el('span', { class: 'switch' }, el('input', { type: 'checkbox', checked: !muted, onchange: (e) => { try { localStorage.setItem('bf_muted', e.target.checked ? '0' : '1'); } catch (_) { /* ignore */ } } }), el('span', {}))),
-      el('div', { class: 'switch-row' }, el('div', {}, el('b', {}, 'Theme')), themeSel)),
+      el('div', { class: 'switch-row' }, el('div', {}, el('b', {}, 'Theme')), themeSel),
+      offline.ON ? offlineRow() : null),
       remindersCard(),
       u.admin ? el('a', { class: 'btn ghost', href: '#/admin' }, '🛠️ Admin panel') : null,
       el('button', { class: 'btn ghost', onclick: logout }, 'Log out'),
       el('div', { class: 'mind-note' }, WELLBEING)))));
   goalsBox.append(goalPicker({ submitLabel: 'Save goals', onDone: () => { toast('Goals saved. Tomorrow’s thali will follow them.'); viewProfile(); } }));
 }
+
+// ---------- offline play (iPhone app) ----------
+function offlineRow() {
+  const s = offline.status();
+  const when = (v) => new Date(v).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const text = [s.until ? `Games downloaded until ${when(s.until + 'T12:00')}` : 'Connect once to download your games',
+    s.waiting ? `${s.waiting} waiting to sync` : s.lastSync ? `Updated ${when(s.lastSync)}, ${new Date(s.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : null].filter(Boolean).join('. ');
+  const row = el('div', { class: 'switch-row' },
+    el('div', {}, el('b', {}, 'Offline play'), el('div', { class: 'muted', style: { fontSize: '14px' } }, text)),
+    el('button', { class: 'link-btn', onclick: async (e) => {
+      e.target.disabled = true; e.target.textContent = 'Updating…';
+      offline.retry();
+      const ok = await offline.sync(true);
+      toast(ok ? 'Games downloaded. You can play offline.' : 'Can’t reach Bheja Fry right now.');
+      row.replaceWith(offlineRow());
+    } }, 'Update'));
+  return row;
+}
+window.addEventListener('bf:net', (e) => { if (!e.detail.down) document.querySelector('.offline-bar')?.remove(); });
 
 // ---------- reminders (Profile) ----------
 function timeOptions(from, to, step = 30) {
@@ -730,7 +754,7 @@ async function route() {
     console.error(e);
     app.replaceChildren(el('div', { class: 'auth-wrap' }, el('div', { class: 'card auth-card' },
       el('h2', {}, 'Oops, bheja fry ho gaya'), el('p', { class: 'muted' }, e.message || 'Something went wrong.'),
-      el('button', { class: 'btn', onclick: route }, 'Try again'))));
+      el('button', { class: 'btn', onclick: () => { offline.retry(); route(); } }, 'Try again'))));
   }
 }
 window.addEventListener('hashchange', route);

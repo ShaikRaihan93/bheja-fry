@@ -2,6 +2,7 @@ package com.bhejafry.service
 
 import com.bhejafry.auth.GoogleIdentity
 import com.bhejafry.catalog.Category
+import com.bhejafry.domain.DailyPickRepository
 import com.bhejafry.domain.User
 import com.bhejafry.domain.UserRepository
 import com.bhejafry.security.JwtService
@@ -17,14 +18,16 @@ class UserService {
     private final PasswordEncoder encoder
     private final JwtService jwt
     private final StatsService stats
+    private final DailyPickRepository picks
 
     private final com.bhejafry.config.AppProperties props
 
-    UserService(UserRepository users, PasswordEncoder encoder, JwtService jwt, StatsService stats, com.bhejafry.config.AppProperties props) {
+    UserService(UserRepository users, PasswordEncoder encoder, JwtService jwt, StatsService stats, DailyPickRepository picks, com.bhejafry.config.AppProperties props) {
         this.users = users
         this.encoder = encoder
         this.jwt = jwt
         this.stats = stats
+        this.picks = picks
         this.props = props
     }
 
@@ -116,8 +119,11 @@ class UserService {
         List<String> clean = (goals ?: []).findAll { it in valid }.unique()
         if (clean.isEmpty()) throw ApiException.badRequest('Pick at least one goal.')
         User u = get(userId)
+        boolean changed = u.goals != clean.join(',') || u.adhdMode != adhdMode
         u.goals = clean.join(',')
         u.adhdMode = adhdMode
+        // days already picked ahead for offline play follow the new goals; today's thali stays
+        if (changed) picks.deleteByUserIdAndPickDateAfter(u.id, stats.today())
         view(users.save(u))
     }
 

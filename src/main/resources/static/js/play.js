@@ -1,6 +1,7 @@
 // Game host: loads one game module, runs intro → countdown → play → results, and talks to the API.
 // URL: /play.html?game=<id>[&dev=1&level=N]   Android adds  #token=<jwt>&android=1
 import { el, createRng, sfx, sleep } from './game-kit.js';
+import { send } from './offline.js';
 import { startMonitoring } from './monitoring.js';
 
 const params = new URLSearchParams(location.search);
@@ -32,13 +33,9 @@ const timerbar = $('timerbar'), timerfill = $('timerfill');
 const CATEGORY_LABEL = { FOCUS: 'Focus', MEMORY: 'Memory', MATH: 'Math', LANGUAGE: 'Language', EXECUTIVE: 'Executive', MIND: 'Mind Kitchen', MOVE: 'Brain Exercises' };
 
 async function api(path, body) {
-  const res = await fetch('/api' + path, {
-    method: body === undefined ? 'GET' : 'POST',
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(data.message || res.statusText); e.status = res.status; e.data = data; throw e; }
+  const res = await send(path, { body, token });
+  const data = res.data || {};
+  if (!res.ok) { const e = new Error(data.message || 'Request failed'); e.status = res.status; e.data = data; throw e; }
   return data;
 }
 

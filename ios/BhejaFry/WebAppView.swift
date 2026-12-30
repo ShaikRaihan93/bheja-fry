@@ -42,6 +42,7 @@ final class NativeBridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigatio
     private let haptic = UIImpactFeedbackGenerator(style: .light)
 
     static let script = """
+    window.BhejaApp = true;   // turns on offline play (js/offline.js)
     (() => {
       const send = (m) => window.webkit.messageHandlers.native.postMessage(m);
       const put = (k, v) => { try { Object.defineProperty(navigator, k, { value: v, configurable: true }); } catch (_) {} };

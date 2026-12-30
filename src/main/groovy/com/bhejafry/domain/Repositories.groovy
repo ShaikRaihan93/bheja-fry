@@ -26,6 +26,7 @@ interface PlaySessionRepository extends JpaRepository<PlaySession, String> {
 
 interface DailyPickRepository extends JpaRepository<DailyPick, Long> {
     Optional<DailyPick> findByUserIdAndPickDate(Long userId, LocalDate date)
+    long deleteByUserIdAndPickDateAfter(Long userId, LocalDate date)
 }
 
 interface SubscriptionRepository extends JpaRepository<Subscription, Long> {

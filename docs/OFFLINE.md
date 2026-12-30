@@ -1,4 +1,6 @@
-# Offline play (Android)
+# Offline play (Android and iPhone)
+
+The iPhone app follows the same rules and server contract as Android, described below. Its engine is `static/js/offline.js`, switched on by `window.BhejaApp`; the cache and outbox live in the web view's localStorage, one record per account. If the server doesn't answer within 3 seconds the app uses its saved copy and keeps checking in the background. The daily puzzle, purchases and profile changes need a connection.
 
 Goal: after one successful login, the Android app works with no internet. You can play today's games (or every game when premium), see your levels, bests and last-known stats, and use Mind Kitchen. Everything syncs when the connection comes back.
 
@@ -44,7 +46,7 @@ If `picks[today]` is missing (offline more than 7 days), only Mind Kitchen is pl
 ## Server endpoints
 
 ### `GET /api/daily/upcoming?days=7`
-`[{ date: "YYYY-MM-DD", gameIds: [id ×3] }]` for today and the next `days-1` days (max 14). Picks are created and stored, so they never change afterwards.
+`[{ date: "YYYY-MM-DD", gameIds: [id ×3] }]` for today and the next `days-1` days (max 14). Picks are created and stored. They only change when the player saves new goals, which clears the picks after today.
 
 ### `POST /api/sync/plays`
 ```json
