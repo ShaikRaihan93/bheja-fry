@@ -17,7 +17,7 @@ class GameCatalog {
         g('dot-flash', 'Dot Flash', FOCUS, [SPEED, ATTENTION], 'Dots flash for a blink. How many were there?', 1000),
         g('ticket-checker', 'Ticket Checker', FOCUS, [ATTENTION, SPEED], 'Does the ticket match the chart? Spot the one detail that is off.', 2000),
         // Memory
-        g('memory-palace', 'Memory Palace', MEMORY, [WORKING_MEMORY], 'Place items around a house, then recall where they were.', 1500),
+        g('memory-palace', 'Memory Palace', MEMORY, [WORKING_MEMORY], 'Walk through a silly house, then remember what was where.', 1500),
         g('running-total', 'Running Total', MEMORY, [WORKING_MEMORY, PROBLEM_SOLVING], 'Numbers flash by. Keep the total in your head.', 650),
         g('pattern-recall', 'Pattern Recall', MEMORY, [WORKING_MEMORY], 'Remember which tiles lit up and tap them back.', 1300),
         g('platform-change', 'Platform Change', MEMORY, [WORKING_MEMORY, ATTENTION], 'Trains keep moving platforms. Remember only the latest one.', 1100),
